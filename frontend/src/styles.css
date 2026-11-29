@@ -1280,3 +1280,7 @@ tbody tr:hover {
     font-size: 11px;
   }
 }
+
+.status-dot.status-dot-pending {
+  background: #e7b55b;
+}

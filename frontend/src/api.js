@@ -1,7 +1,14 @@
 
 const API_BASE =
   import.meta.env.VITE_API_BASE_URL ||
-  "http://127.0.0.1:8000/api/v1";
+  (import.meta.env.DEV ? "http://127.0.0.1:8000/api/v1" : "/api/v1");
+
+export async function checkApiReadiness(signal) {
+  const response = await fetch(`${API_BASE}/health`, { signal });
+  if (!response.ok) return false;
+  const status = await response.json();
+  return status.database_status === "connected";
+}
 
 const CACHE_DURATION = 60 * 1000;
 

@@ -1,5 +1,6 @@
 import Billing from "./pages/Billing";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { checkApiReadiness } from "./api";
 import {
   Navigate,
   NavLink,
@@ -100,6 +101,21 @@ function ProtectedPatientDetail({ role }) {
 
 export default function App() {
   const [role, setRole] = useState("Administrator");
+  const [dataStatus, setDataStatus] = useState("Checking dashboard data");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    checkApiReadiness(controller.signal)
+      .then((ready) => {
+        if (!controller.signal.aborted) {
+          setDataStatus(ready ? "System connected" : "Dashboard data pending");
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setDataStatus("Dashboard data pending");
+      });
+    return () => controller.abort();
+  }, []);
 
   const location = useLocation();
 
@@ -170,9 +186,11 @@ export default function App() {
         {/* SIDEBAR FOOTER */}
 
         <div className="sidebar-bottom">
-          <div>
-            <span className="status-dot" />
-            System connected
+          <div aria-live="polite">
+            <span
+              className={dataStatus === "System connected" ? "status-dot" : "status-dot status-dot-pending"}
+            />
+            {dataStatus}
           </div>
 
           <small>St. Hubert BI Platform</small>
