@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import text
 
 from app.database.connection import engine
+from app.config import EMPTY_PREVIEW
 
 router = APIRouter()
 
@@ -98,6 +99,8 @@ def get_visits(
           AND (:status IS NULL OR VSTAT_DES = :status)
           AND (:visit_type IS NULL OR VTYPE_DES = :visit_type)
     """
+    if EMPTY_PREVIEW:
+        filters += " AND 1 = 0"
 
     params = {
         "start_date": start_date,

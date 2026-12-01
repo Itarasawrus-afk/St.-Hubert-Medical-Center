@@ -34,9 +34,9 @@ const EMPTY_PATIENT = {
   marital_status: "",
 };
 
-export default function Patients({ role }) {
+export default function Patients({ role, readOnly }) {
   const canManagePatients =
-    role === "Administrator" || role === "Hospital Staff";
+    !readOnly && (role === "Administrator" || role === "Hospital Staff");
 
   const [query, setQuery] = useState("");
   const [result, setResult] = useState(null);

@@ -7,7 +7,7 @@ from app.api.endpoints import visits
 from app.api.endpoints import inventory
 from app.api.endpoints import workforce
 from app.api.endpoints import patients
-from app.api.endpoints import models
+from app.config import EMPTY_PREVIEW
 
 api_router = APIRouter()
 
@@ -47,8 +47,7 @@ api_router.include_router(
     tags=["Patients"]
 )
 
-api_router.include_router(
-    models.router,
-    prefix="/models",
-    tags=["Research Models"]
-)
+if not EMPTY_PREVIEW:
+    from app.api.endpoints import models
+
+    api_router.include_router(models.router, prefix="/models", tags=["Research Models"])

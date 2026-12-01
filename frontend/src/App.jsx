@@ -102,13 +102,17 @@ function ProtectedPatientDetail({ role }) {
 export default function App() {
   const [role, setRole] = useState("Administrator");
   const [dataStatus, setDataStatus] = useState("Checking dashboard data");
+  const [readOnly, setReadOnly] = useState(import.meta.env.PROD);
 
   useEffect(() => {
     const controller = new AbortController();
     checkApiReadiness(controller.signal)
-      .then((ready) => {
+      .then(({ ready, readOnly }) => {
         if (!controller.signal.aborted) {
-          setDataStatus(ready ? "System connected" : "Dashboard data pending");
+          setReadOnly(readOnly);
+          setDataStatus(ready
+            ? (readOnly ? "Read-only preview · No records" : "System connected")
+            : "Dashboard data pending");
         }
       })
       .catch(() => {
@@ -295,7 +299,7 @@ export default function App() {
               path="/patients"
               element={
                 canAccess("/patients")
-                  ? <Patients role={role} />
+                  ? <Patients role={role} readOnly={readOnly} />
                   : <Navigate to="/" replace />
               }
             />

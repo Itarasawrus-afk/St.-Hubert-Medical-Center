@@ -50,6 +50,14 @@ The repository does not provide a complete backend hosting configuration in the 
 
 The workflow also contains a migration-validation stage for numbered SQL migration pairs under `deploy/migrations/`. Each migration is expected to have a matching verification file. This is a separate schema-change mechanism; it is not a substitute for the project's database setup, data-loading process, or backend deployment. Review the workflow and migration files before introducing a production schema change.
 
+## UST empty-data preview
+
+For a fresh preview, apply `database/deployment/empty_preview_schema.sql` to the existing project schema after confirming it contains zero objects and taking a schema-only backup. This file creates the analytics tables and views and loads zero records. The project runtime uses a separate read-only MySQL account over verified TLS.
+
+Install `backend/requirements-preview.txt`, set `STHUBERT_EMPTY_PREVIEW=1`, and point `STHUBERT_DB_CONFIG` at the private runtime JSON with `host`, `port`, `database`, `user`, and `password`. The host provides the RDS CA at `/etc/sthubertmc/rds-ca.pem`. Run FastAPI from `backend/` on the project’s loopback port and proxy `/api/v1/` from the frontend origin.
+
+The public preview serves the empty dashboard and pauses if it detects records. Patient details, writes, and research predictions require a separate rollout. Put the public API back into maintenance mode before an approved data import and verify appropriate access before publishing data.
+
 ## Deployment verification
 
 After the frontend is published, verify:

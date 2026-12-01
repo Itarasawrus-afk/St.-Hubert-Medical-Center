@@ -5,9 +5,9 @@ const API_BASE =
 
 export async function checkApiReadiness(signal) {
   const response = await fetch(`${API_BASE}/health`, { signal });
-  if (!response.ok) return false;
+  if (!response.ok) return { ready: false, readOnly: true };
   const status = await response.json();
-  return status.database_status === "connected";
+  return { ready: status.database_status === "connected", readOnly: status.read_only === true };
 }
 
 const CACHE_DURATION = 60 * 1000;

@@ -9,6 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from pydantic import field_validator
 from app.database.connection import engine
+from app.config import EMPTY_PREVIEW
 
 router = APIRouter()
 
@@ -368,7 +369,7 @@ def patient_directory(
     offset = (page - 1) * page_size
     search_value = search.strip()
 
-    conditions = []
+    conditions = ["1 = 0"] if EMPTY_PREVIEW else []
     params = {
         "limit": page_size,
         "offset": offset
