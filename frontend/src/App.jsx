@@ -1,4 +1,5 @@
 import Billing from "./pages/Billing";
+import Login from "./pages/Login";
 import { useEffect, useState } from "react";
 import { checkApiReadiness } from "./api";
 import {
@@ -7,6 +8,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
 } from "react-router-dom";
 
 import {
@@ -17,6 +19,7 @@ import {
   Building2,
   UserCircle,
   ReceiptText,
+  LogOut,
 } from "lucide-react";
 
 import Dashboard from "./pages/Dashboard";
@@ -24,6 +27,20 @@ import PatientFlow from "./pages/PatientFlow";
 import ClinicalRisk from "./pages/ClinicalRisk";
 import Patients from "./pages/Patients";
 import PatientDetail from "./pages/PatientDetail";
+
+// ============================================================
+// DEMONSTRATION SESSION
+// ============================================================
+
+const DEMO_SESSION_KEY = "st-hubert-demo-access";
+
+function hasDemoSession() {
+  try {
+    return window.sessionStorage.getItem(DEMO_SESSION_KEY) === "active";
+  } catch {
+    return false;
+  }
+}
 
 // ============================================================
 // ROLE PERMISSIONS
@@ -100,11 +117,17 @@ function ProtectedPatientDetail({ role }) {
 // ============================================================
 
 export default function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [hasDemoAccess, setHasDemoAccess] = useState(hasDemoSession);
   const [role, setRole] = useState("Administrator");
   const [dataStatus, setDataStatus] = useState("Checking dashboard data");
   const [readOnly, setReadOnly] = useState(import.meta.env.PROD);
 
   useEffect(() => {
+    if (!hasDemoAccess) return undefined;
+
     const controller = new AbortController();
     checkApiReadiness(controller.signal)
       .then(({ ready, readOnly }) => {
@@ -119,9 +142,44 @@ export default function App() {
         if (!controller.signal.aborted) setDataStatus("Dashboard data pending");
       });
     return () => controller.abort();
-  }, []);
+  }, [hasDemoAccess]);
 
-  const location = useLocation();
+  function handleDemoAccess() {
+    try {
+      window.sessionStorage.setItem(DEMO_SESSION_KEY, "active");
+    } catch {
+      // Keep the current tab usable even when browser storage is unavailable.
+    }
+    setHasDemoAccess(true);
+    navigate("/", { replace: true });
+  }
+
+  function handleLogout() {
+    try {
+      window.sessionStorage.removeItem(DEMO_SESSION_KEY);
+    } catch {
+      // The in-memory state is still cleared below.
+    }
+    setHasDemoAccess(false);
+    setRole("Administrator");
+    navigate("/login", { replace: true });
+  }
+
+  if (!hasDemoAccess) {
+    return (
+      <Routes>
+        <Route
+          path="/login"
+          element={<Login onDemoAccess={handleDemoAccess} />}
+        />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
+
+  if (location.pathname === "/login") {
+    return <Navigate to="/" replace />;
+  }
 
   const allowedRoutes = ROLE_PERMISSIONS[role] || [];
 
@@ -253,6 +311,17 @@ export default function App() {
                 Management
               </option>
             </select>
+
+            <button
+              type="button"
+              className="logout-button"
+              onClick={handleLogout}
+              aria-label="Log out of demonstration access"
+              title="End demonstration session"
+            >
+              <LogOut size={16} />
+              <span>Log out</span>
+            </button>
 
           </div>
 
