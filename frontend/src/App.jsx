@@ -27,6 +27,7 @@ import PatientFlow from "./pages/PatientFlow";
 import ClinicalRisk from "./pages/ClinicalRisk";
 import Patients from "./pages/Patients";
 import PatientDetail from "./pages/PatientDetail";
+import { ErrorState, Loading } from "./components/State";
 
 // ============================================================
 // DEMONSTRATION SESSION
@@ -51,6 +52,9 @@ const ROLE_PERMISSIONS = {
   "Hospital Staff": ["/", "/flow", "/risk", "/patients"],
   Management: ["/", "/flow", "/risk", "/billing"],
 };
+
+const PUBLIC_AGGREGATE_BUILD = import.meta.env.VITE_PUBLIC_AGGREGATE === "1";
+const PUBLIC_AGGREGATE_ROUTES = ["/", "/flow", "/billing"];
 
 // ============================================================
 // NAVIGATION ITEMS
@@ -122,24 +126,28 @@ export default function App() {
 
   const [hasDemoAccess, setHasDemoAccess] = useState(hasDemoSession);
   const [role, setRole] = useState("Administrator");
-  const [dataStatus, setDataStatus] = useState("Checking dashboard data");
-  const [readOnly, setReadOnly] = useState(import.meta.env.PROD);
+  const [apiStatus, setApiStatus] = useState(null);
+  const checking = apiStatus === null;
+  const publicAggregate = PUBLIC_AGGREGATE_BUILD || apiStatus?.publicAggregate === true;
+  const readOnly = publicAggregate || (apiStatus?.readOnly ?? import.meta.env.PROD);
+  const ready = apiStatus?.ready === true && (!publicAggregate || apiStatus.publicAggregate);
+  const readyStatus = publicAggregate
+    ? "Public aggregate snapshot"
+    : readOnly ? "Read-only preview · No records" : "System connected";
+  const dataStatus = checking
+    ? "Checking dashboard data"
+    : ready ? readyStatus : "Dashboard data pending";
 
   useEffect(() => {
     if (!hasDemoAccess) return undefined;
 
     const controller = new AbortController();
     checkApiReadiness(controller.signal)
-      .then(({ ready, readOnly }) => {
-        if (!controller.signal.aborted) {
-          setReadOnly(readOnly);
-          setDataStatus(ready
-            ? (readOnly ? "Read-only preview · No records" : "System connected")
-            : "Dashboard data pending");
-        }
+      .then((status) => {
+        if (!controller.signal.aborted) setApiStatus(status);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setDataStatus("Dashboard data pending");
+        if (!controller.signal.aborted) setApiStatus({ ready: false });
       });
     return () => controller.abort();
   }, [hasDemoAccess]);
@@ -162,6 +170,7 @@ export default function App() {
     }
     setHasDemoAccess(false);
     setRole("Administrator");
+    setApiStatus(null);
     navigate("/login", { replace: true });
   }
 
@@ -181,14 +190,17 @@ export default function App() {
     return <Navigate to="/" replace />;
   }
 
-  const allowedRoutes = ROLE_PERMISSIONS[role] || [];
+  const allowedRoutes = checking || publicAggregate
+    ? PUBLIC_AGGREGATE_ROUTES
+    : ROLE_PERMISSIONS[role] || [];
 
   function canAccess(path) {
     return allowedRoutes.includes(path);
   }
 
-  const currentTitle =
-    PAGE_TITLES[location.pathname] ||
+  const currentTitle = (checking || publicAggregate) && !canAccess(location.pathname)
+    ? PAGE_TITLES["/"]
+    : PAGE_TITLES[location.pathname] ||
     (location.pathname.startsWith("/patients/")
       ? "Patient Record Detail"
       : "St. Hubert Medical Center");
@@ -250,7 +262,7 @@ export default function App() {
         <div className="sidebar-bottom">
           <div aria-live="polite">
             <span
-              className={dataStatus === "System connected" ? "status-dot" : "status-dot status-dot-pending"}
+              className={ready ? "status-dot" : "status-dot status-dot-pending"}
             />
             {dataStatus}
           </div>
@@ -280,37 +292,23 @@ export default function App() {
             </strong>
           </div>
 
-          <div className="role-selector-container">
-
-            <span className="role-selector-label">
-              DEMO ROLE
-            </span>
-
-            <UserCircle
-              size={18}
-              color="#548675"
-            />
-
-            <select
-              className="role-selector"
-              value={role}
-              onChange={(event) =>
-                setRole(event.target.value)
-              }
-              aria-label="Select demonstration role"
-            >
-              <option value="Administrator">
-                Administrator
-              </option>
-
-              <option value="Hospital Staff">
-                Hospital Staff
-              </option>
-
-              <option value="Management">
-                Management
-              </option>
-            </select>
+          <div className="topbar-controls">
+            {!checking && !publicAggregate && (
+              <div className="role-selector-container">
+                <span className="role-selector-label">DEMO ROLE</span>
+                <UserCircle size={18} color="#548675" />
+                <select
+                  className="role-selector"
+                  value={role}
+                  onChange={(event) => setRole(event.target.value)}
+                  aria-label="Select demonstration role"
+                >
+                  <option value="Administrator">Administrator</option>
+                  <option value="Hospital Staff">Hospital Staff</option>
+                  <option value="Management">Management</option>
+                </select>
+              </div>
+            )}
 
             <button
               type="button"
@@ -322,7 +320,6 @@ export default function App() {
               <LogOut size={16} />
               <span>Log out</span>
             </button>
-
           </div>
 
         </header>
@@ -331,76 +328,87 @@ export default function App() {
 
         <main className="content">
 
-          <Routes>
+          {checking ? <Loading /> : publicAggregate && !ready ? (
+            <ErrorState message="The public aggregate snapshot is unavailable." />
+          ) : (
+            <Routes>
 
-            {/* EXECUTIVE DASHBOARD */}
+              {/* EXECUTIVE DASHBOARD */}
 
-            <Route
-              path="/"
-              element={<Dashboard />}
-            />
+              <Route
+                path="/"
+                element={
+                  <Dashboard
+                    publicAggregate={publicAggregate}
+                    generatedAt={apiStatus?.generatedAt}
+                  />
+                }
+              />
 
-            {/* PATIENT FLOW */}
+              {/* PATIENT FLOW */}
 
-            <Route
-              path="/flow"
-              element={
-                canAccess("/flow")
-                  ? <PatientFlow />
-                  : <Navigate to="/" replace />
-              }
-            />
+              <Route
+                path="/flow"
+                element={
+                  canAccess("/flow")
+                    ? <PatientFlow publicAggregate={publicAggregate} />
+                    : <Navigate to="/" replace />
+                }
+              />
 
-            {/* CLINICAL RISK */}
+              {/* CLINICAL RISK */}
 
-            <Route
-              path="/risk"
-              element={
-                canAccess("/risk")
-                  ? <ClinicalRisk />
-                  : <Navigate to="/" replace />
-              }
-            />
+              <Route
+                path="/risk"
+                element={
+                  canAccess("/risk")
+                    ? <ClinicalRisk />
+                    : <Navigate to="/" replace />
+                }
+              />
 
-            {/* PATIENT DIRECTORY */}
+              {/* PATIENT DIRECTORY */}
 
-            <Route
-              path="/patients"
-              element={
-                canAccess("/patients")
-                  ? <Patients role={role} readOnly={readOnly} />
-                  : <Navigate to="/" replace />
-              }
-            />
+              <Route
+                path="/patients"
+                element={
+                  canAccess("/patients")
+                    ? <Patients role={role} readOnly={readOnly} />
+                    : <Navigate to="/" replace />
+                }
+              />
 
-            {/* PATIENT RECORD DETAIL */}
+              {/* PATIENT RECORD DETAIL */}
 
-            <Route
-              path="/patients/:patientId"
-              element={
-                <ProtectedPatientDetail role={role} />
-              }
-            />
+              <Route
+                path="/patients/:patientId"
+                element={
+                  canAccess("/patients")
+                    ? <ProtectedPatientDetail role={role} />
+                    : <Navigate to="/" replace />
+                }
+              />
 
-            {/* BILLING */}
+              {/* BILLING */}
 
-            <Route
-              path="/billing"
-              element={
-                canAccess("/billing")
-                  ? <Billing />
-                  : <Navigate to="/" replace />
-              }
-            />
+              <Route
+                path="/billing"
+                element={
+                  canAccess("/billing")
+                    ? <Billing publicAggregate={publicAggregate} />
+                    : <Navigate to="/" replace />
+                }
+              />
 
-            {/* UNKNOWN ROUTES */}
+              {/* UNKNOWN ROUTES */}
 
-            <Route
-              path="*"
-              element={<Navigate to="/" replace />}
-            />
+              <Route
+                path="*"
+                element={<Navigate to="/" replace />}
+              />
 
-          </Routes>
+            </Routes>
+          )}
 
         </main>
 

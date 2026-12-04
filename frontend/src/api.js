@@ -7,7 +7,13 @@ export async function checkApiReadiness(signal) {
   const response = await fetch(`${API_BASE}/health`, { signal });
   if (!response.ok) return { ready: false, readOnly: true };
   const status = await response.json();
-  return { ready: status.database_status === "connected", readOnly: status.read_only === true };
+  const publicAggregate = status.publication_mode === "public_aggregate";
+  return {
+    ready: publicAggregate || status.database_status === "connected",
+    readOnly: publicAggregate || status.read_only === true,
+    publicAggregate,
+    generatedAt: status.generated_at,
+  };
 }
 
 const CACHE_DURATION = 60 * 1000;

@@ -74,3 +74,25 @@ For detailed backend responsibilities and checks, use [Backend Deployment Handof
 ## Safety and data handling
 
 Do not deploy patient-level data, private exports, credentials, local environment files, or unapproved research artifacts as public static assets. Predictive models remain research/demo only and are not approved for clinical decisions, operational alerts, or patient-care workflows.
+
+
+## St. Hubert public dashboard snapshot
+
+The production frontend uses the aggregate-only UI. A reviewed operator export reads
+the St. Hubert schema over verified TLS and writes seven static JSON responses under
+a versioned directory on EC2. The public Nginx allowlist serves those responses
+directly. Other API routes retain the maintenance response.
+
+The snapshot contains overall counts, eligible monthly trends, and rounded summary
+statistics. It suppresses small and dominant contributor groups. Patient and visit
+records, individual clinical outcomes, inventory history, and vendor payments stay
+outside the public release. Repository artifacts contain the export code and synthetic
+tests. Production JSON is generated separately on EC2.
+
+The scripts in deploy/public-dashboard expect the existing backend Python runtime,
+the private /etc/sthubertmc/mysql.json configuration, and /etc/sthubertmc/rds-ca.pem.
+Export into a fresh directory with export_snapshot.py, review the output, then run
+install_snapshot.py as root on EC2 for the first publication. The installer backs up
+the St. Hubert Nginx config and verifies both HTTPS hostnames. Keep this host change
+separate from the static frontend workflow and use the backed-up Nginx config to
+return the API to maintenance if required.

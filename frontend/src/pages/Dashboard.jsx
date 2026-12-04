@@ -25,7 +25,7 @@ import Panel from "../components/Panel";
 import { Loading, ErrorState, EmptyState } from "../components/State";
 
 
-export default function Dashboard() {
+export default function Dashboard({ publicAggregate = false, generatedAt }) {
   const [data, setData] = useState(null);
   const [trends, setTrends] = useState(null);
   const [error, setError] = useState("");
@@ -97,14 +97,18 @@ export default function Dashboard() {
   const flow = (trends?.patient_flow || [])
     .slice(-14)
     .map((item) => ({
-      date: String(item.flow_date).slice(5),
-      visits: Number(item.visit_entries || 0)
+      date: publicAggregate ? item.flow_date : String(item.flow_date).slice(5),
+      visits: publicAggregate && item.visit_entries == null ? null : Number(item.visit_entries || 0)
     }));
 
   const fmt = (value) =>
-    Number(value || 0).toLocaleString();
+    publicAggregate && value == null ? "—" : Number(value || 0).toLocaleString();
 
   const los = data?.los || {};
+  const snapshotDate = Date.parse(generatedAt);
+  const publishedDate = Number.isFinite(snapshotDate)
+    ? new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "UTC" }).format(snapshotDate)
+    : null;
 
   return (
     <div className="page-stack">
@@ -118,22 +122,24 @@ export default function Dashboard() {
           <h1>Executive dashboard</h1>
 
           <p className="page-subtitle">
-            Historical hospital activity and operational indicators
-            from the analytics database.
+            {publicAggregate
+              ? "Historical hospital activity from the public aggregate snapshot."
+              : "Historical hospital activity and operational indicators from the analytics database."}
           </p>
         </div>
 
-        <button
-          className="quiet-button"
-          onClick={() => load(true)}
-          disabled={refreshing}
-        >
-          <RefreshCw
-            size={15}
-            className={refreshing ? "spin" : ""}
-          />
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
+        {publicAggregate
+          ? publishedDate && <p className="page-subtitle">Snapshot generated {publishedDate}</p>
+          : (
+            <button
+              className="quiet-button"
+              onClick={() => load(true)}
+              disabled={refreshing}
+            >
+              <RefreshCw size={15} className={refreshing ? "spin" : ""} />
+              {refreshing ? "Refreshing..." : "Refresh"}
+            </button>
+          )}
       </div>
 
       {/* REFRESH ERROR */}
@@ -180,7 +186,9 @@ export default function Dashboard() {
 
         <Panel
           title="Patient flow"
-          subtitle="Daily visit entries · latest 14 available dates"
+          subtitle={publicAggregate
+            ? "Monthly visit entries · latest 14 published months"
+            : "Daily visit entries · latest 14 available dates"}
         >
           {flow.length > 0 ? (
             <div className="chart-wrap">
@@ -226,7 +234,7 @@ export default function Dashboard() {
                 ? Number(los.average_los_days).toFixed(2)
                 : "—"}
 
-              <small> days</small>
+              {los.average_los_days != null && <small> days</small>}
             </strong>
           </div>
 
@@ -237,24 +245,27 @@ export default function Dashboard() {
               <b>{fmt(los.total_visits)}</b>
             </div>
 
-            <div>
-              <span>Minimum LOS</span>
-              <b>
-                {los.minimum_los_days != null
-                  ? `${Number(los.minimum_los_days).toFixed(2)} days`
-                  : "—"}
-              </b>
-            </div>
+            {!publicAggregate && (
+              <>
+                <div>
+                  <span>Minimum LOS</span>
+                  <b>
+                    {los.minimum_los_days != null
+                      ? `${Number(los.minimum_los_days).toFixed(2)} days`
+                      : "—"}
+                  </b>
+                </div>
 
-            <div>
-              <span>Maximum LOS</span>
-              <b>
-                {los.maximum_los_days != null
-                  ? `${Number(los.maximum_los_days).toFixed(2)} days`
-                  : "—"}
-              </b>
-            </div>
-
+                <div>
+                  <span>Maximum LOS</span>
+                  <b>
+                    {los.maximum_los_days != null
+                      ? `${Number(los.maximum_los_days).toFixed(2)} days`
+                      : "—"}
+                  </b>
+                </div>
+              </>
+            )}
           </div>
 
           {los.interpretation_note && (
@@ -269,15 +280,17 @@ export default function Dashboard() {
 
       {/* DATA LIMITATION NOTICE */}
 
-      <div className="notice">
-        <BedDouble size={17} />
+      {!publicAggregate && (
+        <div className="notice">
+          <BedDouble size={17} />
 
-        <span>
-          Bed occupancy and live bed availability are not displayed
-          because the current database contains room capacity
-          references, not current bed-status records.
-        </span>
-      </div>
+          <span>
+            Bed occupancy and live bed availability are not displayed
+            because the current database contains room capacity
+            references, not current bed-status records.
+          </span>
+        </div>
+      )}
 
     </div>
   );

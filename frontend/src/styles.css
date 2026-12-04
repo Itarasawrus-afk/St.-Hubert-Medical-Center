@@ -1902,3 +1902,14 @@ tbody tr:hover {
     font-size: 10px;
   }
 }
+
+
+/* Header controls keep role selection and demo logout aligned. */
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
