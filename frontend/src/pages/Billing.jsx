@@ -28,7 +28,7 @@ function formatAmount(value) {
   });
 }
 
-export default function Billing() {
+export default function Billing({ publicAggregate = false }) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
@@ -60,6 +60,9 @@ export default function Billing() {
         api.billingTrends(start, end, { force: true }),
       ]);
 
+      if (publicAggregate && (!summaryResponse.success || !trendsResponse.success)) {
+        throw new Error("Billing data is unavailable in this snapshot.");
+      }
       setSummary(summaryResponse.data || {});
       setTrends(trendsResponse.data || []);
       setCurrentPage(1);
@@ -106,16 +109,21 @@ export default function Billing() {
     setCurrentPage((page) => Math.min(totalPages, page + 1));
   }
 
+  const displayNumber = (value) =>
+    publicAggregate && value == null ? "—" : formatNumber(value);
+  const displayAmount = (value) =>
+    publicAggregate && value == null ? "—" : formatAmount(value);
+
   const metrics = [
     {
       label: "Total billed amount",
-      value: formatAmount(summary?.total_billed_amount),
+      value: displayAmount(summary?.total_billed_amount),
       description: "Sum of recorded billed amounts",
       icon: ReceiptText,
     },
     {
       label: "Billing records",
-      value: formatNumber(summary?.total_billing_records),
+      value: displayNumber(summary?.total_billing_records),
       description: "Number of billing records",
       icon: FileText,
     },
@@ -124,10 +132,11 @@ export default function Billing() {
       value: formatNumber(summary?.patient_billing_group_count),
       description: "Distinct patient billing groups",
       icon: Users,
+      privateOnly: true,
     },
     {
       label: "Average bill amount",
-      value: formatAmount(summary?.average_bill_amount),
+      value: displayAmount(summary?.average_bill_amount),
       description: "Average amount per billing record",
       icon: Calculator,
     },
@@ -143,66 +152,70 @@ export default function Billing() {
           <p className="eyebrow">FINANCIAL PERFORMANCE</p>
           <h1>Billing BI</h1>
           <p className="page-subtitle">
-            Monitor recorded billing amounts and billing activity.
+            {publicAggregate
+              ? "Recorded billing totals and monthly activity from the public aggregate snapshot."
+              : "Monitor recorded billing amounts and billing activity."}
           </p>
         </div>
       </div>
 
       {/* DATE FILTERS */}
 
-      <Panel
-        title="Billing filters"
-        subtitle="Filter billing records by billing date."
-      >
-        <form
-          className="directory-filters"
-          onSubmit={handleApplyFilters}
+      {!publicAggregate && (
+        <Panel
+          title="Billing filters"
+          subtitle="Filter billing records by billing date."
         >
-          <label>
-            Start date
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              max={endDate || undefined}
-            />
-          </label>
+          <form
+            className="directory-filters"
+            onSubmit={handleApplyFilters}
+          >
+            <label>
+              Start date
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                max={endDate || undefined}
+              />
+            </label>
 
-          <label>
-            End date
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              min={startDate || undefined}
-            />
-          </label>
+            <label>
+              End date
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                min={startDate || undefined}
+              />
+            </label>
 
-          <div className="directory-filter-actions">
-            <button
-              type="submit"
-              className="primary-button"
-              disabled={loading}
-            >
-              Apply filters
-            </button>
+            <div className="directory-filter-actions">
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={loading}
+              >
+                Apply filters
+              </button>
 
-            <button
-              type="button"
-              className="quiet-button"
-              onClick={handleResetFilters}
-              disabled={loading}
-            >
-              <RotateCcw size={14} />
-              Reset
-            </button>
-          </div>
-        </form>
+              <button
+                type="button"
+                className="quiet-button"
+                onClick={handleResetFilters}
+                disabled={loading}
+              >
+                <RotateCcw size={14} />
+                Reset
+              </button>
+            </div>
+          </form>
 
-        {filterError && (
-          <p className="error-message">{filterError}</p>
-        )}
-      </Panel>
+          {filterError && (
+            <p className="error-message">{filterError}</p>
+          )}
+        </Panel>
+      )}
 
       {/* LOADING AND ERROR */}
 
@@ -222,7 +235,7 @@ export default function Billing() {
               gap: "16px",
             }}
           >
-            {metrics.map((metric) => {
+            {metrics.filter((metric) => !publicAggregate || !metric.privateOnly).map((metric) => {
               const Icon = metric.icon;
 
               return (
@@ -261,7 +274,9 @@ export default function Billing() {
 
           <Panel
             title="Billing trends"
-            subtitle="Daily billing activity for the selected date range."
+            subtitle={publicAggregate
+              ? "Monthly billing record counts included in the public snapshot."
+              : "Daily billing activity for the selected date range."}
           >
             {totalRecords > 0 ? (
               <>
@@ -269,10 +284,14 @@ export default function Billing() {
                   <table>
                     <thead>
                       <tr>
-                        <th>Billing date</th>
+                        <th>{publicAggregate ? "Billing month" : "Billing date"}</th>
                         <th>Billing records</th>
-                        <th>Total billed amount</th>
-                        <th>Average bill amount</th>
+                        {!publicAggregate && (
+                          <>
+                            <th>Total billed amount</th>
+                            <th>Average bill amount</th>
+                          </>
+                        )}
                       </tr>
                     </thead>
 
@@ -280,9 +299,13 @@ export default function Billing() {
                       {paginatedTrends.map((item) => (
                         <tr key={item.billing_date}>
                           <td>{item.billing_date}</td>
-                          <td>{formatNumber(item.bill_count)}</td>
-                          <td>{formatAmount(item.total_billed_amount)}</td>
-                          <td>{formatAmount(item.average_bill_amount)}</td>
+                          <td>{displayNumber(item.bill_count)}</td>
+                          {!publicAggregate && (
+                            <>
+                              <td>{displayAmount(item.total_billed_amount)}</td>
+                              <td>{displayAmount(item.average_bill_amount)}</td>
+                            </>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -304,7 +327,7 @@ export default function Billing() {
                   <p className="page-subtitle" style={{ margin: 0 }}>
                     Showing{" "}
                     {startIndex + 1}–{endIndex} of{" "}
-                    {totalRecords.toLocaleString()} billing dates
+                    {totalRecords.toLocaleString()} {publicAggregate ? "billing months" : "billing dates"}
                   </p>
 
                   <div
@@ -347,7 +370,9 @@ export default function Billing() {
               </>
             ) : (
               <p className="empty-inline">
-                No billing trend records are available for this date range.
+                {publicAggregate
+                  ? "No monthly billing counts are available in this snapshot."
+                  : "No billing trend records are available for this date range."}
               </p>
             )}
           </Panel>
@@ -362,23 +387,27 @@ export default function Billing() {
               <div>
                 <span>Total billed amount</span>
                 <b>
-                  Sum of total billed amounts in the billing summary view.
+                  {publicAggregate
+                    ? "Total recorded billed amount in the snapshot."
+                    : "Sum of total billed amounts in the billing summary view."}
                 </b>
               </div>
 
               <div>
                 <span>Billing records</span>
                 <b>
-                  Sum of billing record counts in the selected date range.
+                  {publicAggregate
+                    ? "Number of billing records in the snapshot."
+                    : "Sum of billing record counts in the selected date range."}
                 </b>
               </div>
 
-              <div>
-                <span>Patients billed</span>
-                <b>
-                  Sum of distinct patients billed as reported by the view.
-                </b>
-              </div>
+              {!publicAggregate && (
+                <div>
+                  <span>Patients billed</span>
+                  <b>Sum of distinct patients billed as reported by the view.</b>
+                </div>
+              )}
 
               <div>
                 <span>Average bill amount</span>

@@ -62,7 +62,7 @@ function formatDate(value) {
 // PATIENT FLOW PAGE
 // ============================================================
 
-export default function PatientFlow() {
+export default function PatientFlow({ publicAggregate = false }) {
 
   // ----------------------------------------------------------
   // DATA STATES
@@ -136,12 +136,7 @@ export default function PatientFlow() {
         filterResponse
       ] = await Promise.all([
 
-        api.visits(
-          page,
-          PAGE_SIZE,
-          appliedFilters,
-          options
-        ),
+        publicAggregate ? null : api.visits(page, PAGE_SIZE, appliedFilters, options),
 
         api.losSummary(
           appliedFilters,
@@ -153,7 +148,7 @@ export default function PatientFlow() {
           options
         ),
 
-        api.visitFilters(options)
+        publicAggregate ? null : api.visitFilters(options)
 
       ]);
 
@@ -163,10 +158,9 @@ export default function PatientFlow() {
       // ------------------------------------------------------
 
       if (
-        !visitResponse.success ||
         !losResponse.success ||
         !flowResponse.success ||
-        !filterResponse.success
+        (!publicAggregate && (!visitResponse.success || !filterResponse.success))
       ) {
         throw new Error(
           "One or more Patient Flow API requests failed."
@@ -186,19 +180,14 @@ export default function PatientFlow() {
       // STORE FILTER OPTIONS
       // ------------------------------------------------------
 
-      setFilterOptions({
-        minimum_admission_date:
-          filterResponse.data.minimum_admission_date || "",
-
-        maximum_admission_date:
-          filterResponse.data.maximum_admission_date || "",
-
-        visit_types:
-          filterResponse.data.visit_types || [],
-
-        statuses:
-          filterResponse.data.statuses || []
-      });
+      if (filterResponse) {
+        setFilterOptions({
+          minimum_admission_date: filterResponse.data.minimum_admission_date || "",
+          maximum_admission_date: filterResponse.data.maximum_admission_date || "",
+          visit_types: filterResponse.data.visit_types || [],
+          statuses: filterResponse.data.statuses || []
+        });
+      }
 
 
       // ------------------------------------------------------
@@ -209,8 +198,8 @@ export default function PatientFlow() {
 
       setFlow(
         patientFlow.map((item) => ({
-          date: String(item.flow_date).slice(0, 10),
-          visits: Number(item.visit_entries || 0)
+          date: publicAggregate ? item.flow_date : String(item.flow_date).slice(0, 10),
+          visits: publicAggregate && item.visit_entries == null ? null : Number(item.visit_entries || 0)
         }))
       );
 
@@ -227,7 +216,7 @@ export default function PatientFlow() {
 
     }
 
-  }, [page, appliedFilters]);
+  }, [page, appliedFilters, publicAggregate]);
 
 
   // ==========================================================
@@ -311,11 +300,12 @@ export default function PatientFlow() {
   // LOADING AND ERROR STATES
   // ==========================================================
 
-  if (loading && !visits) {
+  const hasLoaded = publicAggregate ? los !== null : visits !== null;
+  if (loading && !hasLoaded) {
     return <Loading />;
   }
 
-  if (error && !visits) {
+  if (error && !hasLoaded) {
     return <ErrorState message={error} />;
   }
 
@@ -349,25 +339,22 @@ export default function PatientFlow() {
           </h1>
 
           <p className="page-subtitle">
-            Historical visit activity, recorded visit duration,
-            and patient-flow patterns.
+            {publicAggregate
+              ? "Monthly visit activity and average length of stay from the public aggregate snapshot."
+              : "Historical visit activity, recorded visit duration, and patient-flow patterns."}
           </p>
         </div>
 
-        <button
-          className="quiet-button"
-          onClick={() => loadData(true)}
-          disabled={refreshing}
-        >
-
-          <RefreshCw
-            size={15}
-            className={refreshing ? "spin" : ""}
-          />
-
-          {refreshing ? "Refreshing..." : "Refresh"}
-
-        </button>
+        {!publicAggregate && (
+          <button
+            className="quiet-button"
+            onClick={() => loadData(true)}
+            disabled={refreshing}
+          >
+            <RefreshCw size={15} className={refreshing ? "spin" : ""} />
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
+        )}
 
       </div>
 
@@ -392,34 +379,41 @@ export default function PatientFlow() {
           value={formatDays(los?.average_los_days)}
         />
 
-        <MetricCard
-          label="Minimum LOS"
-          value={formatDays(los?.minimum_los_days)}
-        />
+        {publicAggregate ? (
+          <MetricCard label="Total visits" value={los?.total_visits == null ? "—" : formatNumber(los.total_visits)} />
+        ) : (
+          <>
+            <MetricCard
+              label="Minimum LOS"
+              value={formatDays(los?.minimum_los_days)}
+            />
 
-        <MetricCard
-          label="Maximum LOS"
-          value={formatDays(los?.maximum_los_days)}
-        />
+            <MetricCard
+              label="Maximum LOS"
+              value={formatDays(los?.maximum_los_days)}
+            />
 
-        <MetricCard
-          label="Visits over 30 days"
-          value={formatNumber(los?.stays_over_30_days)}
-        />
+            <MetricCard
+              label="Visits over 30 days"
+              value={formatNumber(los?.stays_over_30_days)}
+            />
 
-        <MetricCard
-          label="Visits over 90 days"
-          value={formatNumber(los?.stays_over_90_days)}
-        />
-
+            <MetricCard
+              label="Visits over 90 days"
+              value={formatNumber(los?.stays_over_90_days)}
+            />
+          </>
+        )}
       </div>
 
 
       {/* PATIENT FLOW CHART */}
 
       <Panel
-        title="Daily patient entries"
-        subtitle="Visit entries by admission date · latest 30 available dates"
+        title={publicAggregate ? "Monthly visit entries" : "Daily patient entries"}
+        subtitle={publicAggregate
+          ? "Visit entries by admission month · latest 30 published months"
+          : "Visit entries by admission date · latest 30 available dates"}
       >
 
         {chartData.length > 0 ? (
@@ -440,7 +434,7 @@ export default function PatientFlow() {
 
                 <XAxis
                   dataKey="date"
-                  tickFormatter={(value) => value.slice(5)}
+                  tickFormatter={publicAggregate ? undefined : (value) => value.slice(5)}
                 />
 
                 <YAxis />
@@ -463,7 +457,9 @@ export default function PatientFlow() {
         ) : (
 
           <EmptyState
-            message="No patient-flow records match the selected filters."
+            message={publicAggregate
+              ? "No monthly visit counts are available in this snapshot."
+              : "No patient-flow records match the selected filters."}
           />
 
         )}
@@ -473,304 +469,303 @@ export default function PatientFlow() {
 
       {/* VISIT RECORDS AND FILTERS */}
 
-      <Panel
-        title="Visit records"
-        subtitle={`${formatNumber(pagination.total_records)} total records`}
-      >
-
-        {/* FILTER FORM */}
-
-        <form
-          className="filter-grid"
-          onSubmit={applyFilters}
+      {!publicAggregate && (
+        <Panel
+          title="Visit records"
+          subtitle={`${formatNumber(pagination.total_records)} total records`}
         >
 
-          {/* ADMISSION DATE FROM */}
-
-          <div className="form-group">
-
-            <label htmlFor="start-date">
-              Admission date from
-            </label>
-
-            <input
-              id="start-date"
-              type="date"
-              min={filterOptions.minimum_admission_date || undefined}
-              max={filterOptions.maximum_admission_date || undefined}
-              value={filters.start_date}
-              onChange={(event) =>
-                updateFilter("start_date", event.target.value)
-              }
-            />
-
-          </div>
-
-
-          {/* ADMISSION DATE TO */}
-
-          <div className="form-group">
-
-            <label htmlFor="end-date">
-              Admission date to
-            </label>
-
-            <input
-              id="end-date"
-              type="date"
-              min={filterOptions.minimum_admission_date || undefined}
-              max={filterOptions.maximum_admission_date || undefined}
-              value={filters.end_date}
-              onChange={(event) =>
-                updateFilter("end_date", event.target.value)
-              }
-            />
-
-          </div>
-
-
-          {/* VISIT TYPE DROPDOWN */}
-
-          <div className="form-group">
-
-            <label htmlFor="visit-type">
-              Visit type
-            </label>
-
-            <select
-              id="visit-type"
-              value={filters.visit_type}
-              onChange={(event) =>
-                updateFilter("visit_type", event.target.value)
-              }
-            >
-
-              <option value="">
-                All visit types
-              </option>
-
-              {filterOptions.visit_types.map((type) => (
-
-                <option
-                  key={type}
-                  value={type}
-                >
-                  {type}
-                </option>
-
-              ))}
-
-            </select>
-
-          </div>
-
-
-          {/* VISIT STATUS DROPDOWN */}
-
-          <div className="form-group">
-
-            <label htmlFor="visit-status">
-              Visit status
-            </label>
-
-            <select
-              id="visit-status"
-              value={filters.status}
-              onChange={(event) =>
-                updateFilter("status", event.target.value)
-              }
-            >
-
-              <option value="">
-                All statuses
-              </option>
-
-              {filterOptions.statuses.map((status) => (
-
-                <option
-                  key={status}
-                  value={status}
-                >
-                  {status}
-                </option>
-
-              ))}
-
-            </select>
-
-          </div>
-
-
-          {/* FILTER BUTTONS */}
-
-          <div className="filter-actions">
-
-            <button
-              type="submit"
-              className="primary-button"
-            >
-
-              <Search size={15} />
-
-              Apply filters
-
-            </button>
-
-            <button
-              type="button"
-              className="quiet-button"
-              onClick={resetFilters}
-            >
-
-              <RotateCcw size={15} />
-
-              Reset
-
-            </button>
-
-          </div>
-
-        </form>
-
-
-        {/* VISIT RECORDS TABLE */}
-
-        {records.length > 0 ? (
-
-          <>
-
-            <div className="table-scroll">
-
-              <table>
-
-                <thead>
-
-                  <tr>
-                    <th>Visit ID</th>
-                    <th>Admission</th>
-                    <th>Exit</th>
-                    <th>Visit type</th>
-                    <th>Status</th>
-                    <th>LOS (days)</th>
-                  </tr>
-
-                </thead>
-
-                <tbody>
-
-                  {records.map((visit) => (
-
-                    <tr key={visit.visit_id}>
-
-                      <td>
-                        {visit.visit_id}
-                      </td>
-
-                      <td>
-                        {formatDate(visit.admission_date)}
-                      </td>
-
-                      <td>
-                        {formatDate(visit.exit_date)}
-                      </td>
-
-                      <td>
-                        {visit.visit_type || "—"}
-                      </td>
-
-                      <td>
-                        {visit.status || "—"}
-                      </td>
-
-                      <td>
-                        {visit.los_days == null
-                          ? "—"
-                          : Number(visit.los_days).toFixed(2)}
-                      </td>
-
-                    </tr>
-
-                  ))}
-
-                </tbody>
-
-              </table>
+          {/* FILTER FORM */}
+
+          <form
+            className="filter-grid"
+            onSubmit={applyFilters}
+          >
+
+            {/* ADMISSION DATE FROM */}
+
+            <div className="form-group">
+
+              <label htmlFor="start-date">
+                Admission date from
+              </label>
+
+              <input
+                id="start-date"
+                type="date"
+                min={filterOptions.minimum_admission_date || undefined}
+                max={filterOptions.maximum_admission_date || undefined}
+                value={filters.start_date}
+                onChange={(event) =>
+                  updateFilter("start_date", event.target.value)
+                }
+              />
 
             </div>
 
 
-            {/* PAGINATION */}
+            {/* ADMISSION DATE TO */}
 
-            <div className="pagination">
+            <div className="form-group">
 
-              <span>
+              <label htmlFor="end-date">
+                Admission date to
+              </label>
 
-                Page {pagination.page || page} of {totalPages}
+              <input
+                id="end-date"
+                type="date"
+                min={filterOptions.minimum_admission_date || undefined}
+                max={filterOptions.maximum_admission_date || undefined}
+                value={filters.end_date}
+                onChange={(event) =>
+                  updateFilter("end_date", event.target.value)
+                }
+              />
 
-                {" · "}
+            </div>
 
-                {formatNumber(pagination.total_records)} records
 
-              </span>
+            {/* VISIT TYPE DROPDOWN */}
 
-              <div className="pagination-actions">
+            <div className="form-group">
 
-                <button
-                  type="button"
-                  className="quiet-button"
-                  disabled={page <= 1 || loading}
-                  onClick={() =>
-                    setPage((current) => current - 1)
-                  }
-                >
+              <label htmlFor="visit-type">
+                Visit type
+              </label>
 
-                  <ChevronLeft size={15} />
+              <select
+                id="visit-type"
+                value={filters.visit_type}
+                onChange={(event) =>
+                  updateFilter("visit_type", event.target.value)
+                }
+              >
 
-                  Previous
+                <option value="">
+                  All visit types
+                </option>
 
-                </button>
+                {filterOptions.visit_types.map((type) => (
 
-                <button
-                  type="button"
-                  className="quiet-button"
-                  disabled={page >= totalPages || loading}
-                  onClick={() =>
-                    setPage((current) => current + 1)
-                  }
-                >
+                  <option
+                    key={type}
+                    value={type}
+                  >
+                    {type}
+                  </option>
 
-                  Next
+                ))}
 
-                  <ChevronRight size={15} />
+              </select>
 
-                </button>
+            </div>
+
+
+            {/* VISIT STATUS DROPDOWN */}
+
+            <div className="form-group">
+
+              <label htmlFor="visit-status">
+                Visit status
+              </label>
+
+              <select
+                id="visit-status"
+                value={filters.status}
+                onChange={(event) =>
+                  updateFilter("status", event.target.value)
+                }
+              >
+
+                <option value="">
+                  All statuses
+                </option>
+
+                {filterOptions.statuses.map((status) => (
+
+                  <option
+                    key={status}
+                    value={status}
+                  >
+                    {status}
+                  </option>
+
+                ))}
+
+              </select>
+
+            </div>
+
+
+            {/* FILTER BUTTONS */}
+
+            <div className="filter-actions">
+
+              <button
+                type="submit"
+                className="primary-button"
+              >
+
+                <Search size={15} />
+
+                Apply filters
+
+              </button>
+
+              <button
+                type="button"
+                className="quiet-button"
+                onClick={resetFilters}
+              >
+
+                <RotateCcw size={15} />
+
+                Reset
+
+              </button>
+
+            </div>
+
+          </form>
+
+
+          {/* VISIT RECORDS TABLE */}
+
+          {records.length > 0 ? (
+
+            <>
+
+              <div className="table-scroll">
+
+                <table>
+
+                  <thead>
+
+                    <tr>
+                      <th>Visit ID</th>
+                      <th>Admission</th>
+                      <th>Exit</th>
+                      <th>Visit type</th>
+                      <th>Status</th>
+                      <th>LOS (days)</th>
+                    </tr>
+
+                  </thead>
+
+                  <tbody>
+
+                    {records.map((visit) => (
+
+                      <tr key={visit.visit_id}>
+
+                        <td>
+                          {visit.visit_id}
+                        </td>
+
+                        <td>
+                          {formatDate(visit.admission_date)}
+                        </td>
+
+                        <td>
+                          {formatDate(visit.exit_date)}
+                        </td>
+
+                        <td>
+                          {visit.visit_type || "—"}
+                        </td>
+
+                        <td>
+                          {visit.status || "—"}
+                        </td>
+
+                        <td>
+                          {visit.los_days == null
+                            ? "—"
+                            : Number(visit.los_days).toFixed(2)}
+                        </td>
+
+                      </tr>
+
+                    ))}
+
+                  </tbody>
+
+                </table>
 
               </div>
 
-            </div>
 
-          </>
+              {/* PAGINATION */}
 
-        ) : (
+              <div className="pagination">
 
-          <EmptyState
-            message="No visit records match the selected filters."
-          />
+                <span>
 
-        )}
+                  Page {pagination.page || page} of {totalPages}
 
-      </Panel>
+                  {" · "}
 
+                  {formatNumber(pagination.total_records)} records
+
+                </span>
+
+                <div className="pagination-actions">
+
+                  <button
+                    type="button"
+                    className="quiet-button"
+                    disabled={page <= 1 || loading}
+                    onClick={() =>
+                      setPage((current) => current - 1)
+                    }
+                  >
+
+                    <ChevronLeft size={15} />
+
+                    Previous
+
+                  </button>
+
+                  <button
+                    type="button"
+                    className="quiet-button"
+                    disabled={page >= totalPages || loading}
+                    onClick={() =>
+                      setPage((current) => current + 1)
+                    }
+                  >
+
+                    Next
+
+                    <ChevronRight size={15} />
+
+                  </button>
+
+                </div>
+
+              </div>
+
+            </>
+
+          ) : (
+
+            <EmptyState
+              message="No visit records match the selected filters."
+            />
+
+          )}
+
+        </Panel>
+      )}
 
       {/* DATA INTERPRETATION NOTICE */}
 
       <div className="notice">
 
-        LOS values are derived from recorded visit timestamps.
-        Validate the source timestamp definitions before interpreting
-        them as hospital performance indicators. This page displays
-        historical records and does not represent live bed occupancy,
-        discharge delays, or bed turnaround.
+        {publicAggregate
+          ? los?.interpretation_note || "Length of stay uses visits with valid recorded admission and exit timestamps."
+          : "LOS values are derived from recorded visit timestamps. Validate the source timestamp definitions before interpreting them as hospital performance indicators. This page displays historical records and does not represent live bed occupancy, discharge delays, or bed turnaround."}
 
       </div>
 
