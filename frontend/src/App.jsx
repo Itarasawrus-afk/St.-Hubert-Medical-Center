@@ -34,12 +34,24 @@ import { ErrorState, Loading } from "./components/State";
 // ============================================================
 
 const DEMO_SESSION_KEY = "st-hubert-demo-access";
+const DEMO_ROLE_KEY = "st-hubert-demo-role";
 
 function hasDemoSession() {
   try {
     return window.sessionStorage.getItem(DEMO_SESSION_KEY) === "active";
   } catch {
     return false;
+  }
+}
+
+function getSavedDemoRole() {
+  try {
+    const savedRole = window.sessionStorage.getItem(DEMO_ROLE_KEY);
+    return Object.prototype.hasOwnProperty.call(ROLE_PERMISSIONS, savedRole)
+      ? savedRole
+      : "Administrator";
+  } catch {
+    return "Administrator";
   }
 }
 
@@ -125,7 +137,7 @@ export default function App() {
   const location = useLocation();
 
   const [hasDemoAccess, setHasDemoAccess] = useState(hasDemoSession);
-  const [role, setRole] = useState("Administrator");
+  const [role, setRole] = useState(getSavedDemoRole);
   const [apiStatus, setApiStatus] = useState(null);
   const checking = apiStatus === null;
   const publicAggregate = PUBLIC_AGGREGATE_BUILD || apiStatus?.publicAggregate === true;
@@ -152,12 +164,22 @@ export default function App() {
     return () => controller.abort();
   }, [hasDemoAccess]);
 
-  function handleDemoAccess() {
+  function handleDemoAccess(selectedRole) {
+    const nextRole = Object.prototype.hasOwnProperty.call(
+      ROLE_PERMISSIONS,
+      selectedRole
+    )
+      ? selectedRole
+      : "Administrator";
+
     try {
       window.sessionStorage.setItem(DEMO_SESSION_KEY, "active");
+      window.sessionStorage.setItem(DEMO_ROLE_KEY, nextRole);
     } catch {
       // Keep the current tab usable even when browser storage is unavailable.
     }
+
+    setRole(nextRole);
     setHasDemoAccess(true);
     navigate("/", { replace: true });
   }
@@ -165,6 +187,7 @@ export default function App() {
   function handleLogout() {
     try {
       window.sessionStorage.removeItem(DEMO_SESSION_KEY);
+      window.sessionStorage.removeItem(DEMO_ROLE_KEY);
     } catch {
       // The in-memory state is still cleared below.
     }
@@ -293,22 +316,13 @@ export default function App() {
           </div>
 
           <div className="topbar-controls">
-            {!checking && !publicAggregate && (
-              <div className="role-selector-container">
-                <span className="role-selector-label">DEMO ROLE</span>
-                <UserCircle size={18} color="#548675" />
-                <select
-                  className="role-selector"
-                  value={role}
-                  onChange={(event) => setRole(event.target.value)}
-                  aria-label="Select demonstration role"
-                >
-                  <option value="Administrator">Administrator</option>
-                  <option value="Hospital Staff">Hospital Staff</option>
-                  <option value="Management">Management</option>
-                </select>
+            <div className="role-display" aria-label={`Signed in as ${role}`}>
+              <UserCircle size={19} color="#548675" />
+              <div>
+                <span className="role-display-label">SIGNED IN AS</span>
+                <strong>{role}</strong>
               </div>
-            )}
+            </div>
 
             <button
               type="button"
