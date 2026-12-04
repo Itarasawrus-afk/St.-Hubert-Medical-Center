@@ -168,8 +168,8 @@ export default function Login({ onDemoAccess }) {
           <div className="login-info-note">
             <ShieldCheck size={17} />
             <p>
-              This portal uses demonstration access only. The role selector inside
-              the dashboard lets you preview the available interface views.
+              Your selected role stays active for this session. To use a different
+              role, log out and return to this page.
             </p>
           </div>
         </div>
