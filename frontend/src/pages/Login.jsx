@@ -1,6 +1,15 @@
+import { useState } from "react";
 import { ArrowRight, Building2, HeartPulse, ShieldCheck } from "lucide-react";
 
+const ROLE_DESCRIPTIONS = {
+  Administrator: "Access all modules enabled for the demonstration.",
+  "Hospital Staff": "Access patient and clinical workflow modules.",
+  Management: "Access executive, operational, and billing views.",
+};
+
 export default function Login({ onDemoAccess }) {
+  const [selectedRole, setSelectedRole] = useState("Administrator");
+
   return (
     <main className="login-page">
       <section className="login-showcase" aria-label="St. Hubert Medical Center">
@@ -122,13 +131,31 @@ export default function Login({ onDemoAccess }) {
           <div className="login-access-box">
             <div className="login-access-heading">
               <div>
-                <strong>Demo access</strong>
-                <span>Explore the portal using a preconfigured demonstration role.</span>
+                <strong>Choose your access role</strong>
+                <span>Select the hospital role you want to use for this session.</span>
               </div>
-              <span className="login-access-status">READY</span>
+              <span className="login-access-status">DEMO</span>
             </div>
 
-            <button className="login-demo-button" type="button" onClick={onDemoAccess}>
+            <div className="login-role-field">
+              <label htmlFor="login-demo-role">Demonstration role</label>
+              <select
+                id="login-demo-role"
+                value={selectedRole}
+                onChange={(event) => setSelectedRole(event.target.value)}
+              >
+                <option value="Administrator">Administrator</option>
+                <option value="Hospital Staff">Hospital Staff</option>
+                <option value="Management">Management</option>
+              </select>
+              <p>{ROLE_DESCRIPTIONS[selectedRole]}</p>
+            </div>
+
+            <button
+              className="login-demo-button"
+              type="button"
+              onClick={() => onDemoAccess(selectedRole)}
+            >
               <span>Continue with Demo Access</span>
               <span className="login-demo-button-icon"><ArrowRight size={19} /></span>
             </button>
