@@ -74,17 +74,19 @@ def with_locations(config):
     indent = match[1]
     lines = [indent + MARKER]
     for route, name in ROUTES.items():
-        for suffix in ("", "/"):
-            lines.extend([
-                f"{indent}location = /api/v1/{route}{suffix} {{",
-                f"{indent}    alias {ROOT}/public-current/{name};",
-                f"{indent}    default_type application/json;",
-                f'{indent}    add_header Cache-Control "no-store" always;',
-                f"{indent}    add_header X-Content-Type-Options nosniff always;",
-                f"{indent}    limit_except GET {{ deny all; }}",
-                f"{indent}}}",
-                "",
-            ])
+        lines.extend([
+            f"{indent}location = /api/v1/{route}/ {{",
+            f"{indent}    rewrite ^ /api/v1/{route} last;",
+            f"{indent}}}",
+            f"{indent}location = /api/v1/{route} {{",
+            f"{indent}    alias {ROOT}/public-current/{name};",
+            f"{indent}    default_type application/json;",
+            f'{indent}    add_header Cache-Control "no-store" always;',
+            f"{indent}    add_header X-Content-Type-Options nosniff always;",
+            f"{indent}    limit_except GET {{ deny all; }}",
+            f"{indent}}}",
+            "",
+        ])
     return config[:match.start()] + "\n".join(lines) + config[match.start():]
 
 
@@ -107,7 +109,7 @@ def verify_snapshot(result):
             for slash in ("", "/"):
                 payload, status = request(host, f"/api/v1/{path}{slash}")
                 if status != b"200" or json.loads(payload) != json.loads(result[snapshot_file]):
-                    raise RuntimeError(f"Public aggregate route failed for {host}/{path}")
+                    raise RuntimeError(f"Public aggregate route failed for {host}/{path}{slash}: HTTP {status.decode()}")
         for path in ("patients", "patients/", "visits", "visits/filters", "clinical-risk", "model/status"):
             _, status = request(host, f"/api/v1/{path}")
             if status not in (b"403", b"404", b"503"):
