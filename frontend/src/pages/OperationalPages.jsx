@@ -1,26 +1,13 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Activity,
-  ArrowDownRight,
-  ArrowUpRight,
-  Bell,
   BookOpen,
   CalendarDays,
   Check,
-  ClipboardList,
-  Clock3,
   FileText,
-  Filter,
-  HeartPulse,
   Hospital,
-  Package,
-  Phone,
   Search,
   ShieldCheck,
-  Stethoscope,
-  Users,
-  Warehouse,
 } from "lucide-react";
 import Panel from "../components/Panel";
 import MetricCard from "../components/MetricCard";
