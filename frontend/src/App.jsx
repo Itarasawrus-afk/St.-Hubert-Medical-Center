@@ -20,6 +20,16 @@ import {
   UserCircle,
   ReceiptText,
   LogOut,
+  CalendarDays,
+  BedDouble,
+  ClipboardList,
+  FileText,
+  Pill,
+  UserPlus,
+  PhoneCall,
+  WalletCards,
+  Package,
+  BriefcaseBusiness,
 } from "lucide-react";
 
 import Dashboard from "./pages/Dashboard";
@@ -27,6 +37,18 @@ import PatientFlow from "./pages/PatientFlow";
 import ClinicalRisk from "./pages/ClinicalRisk";
 import Patients from "./pages/Patients";
 import PatientDetail from "./pages/PatientDetail";
+import {
+  Schedules,
+  BedManagement,
+  DocumentsPolicies,
+  DepartmentDirectory,
+  Formulary,
+  PatientIntake,
+  PagerHub,
+  HrPayroll,
+  Workforce,
+  Inventory,
+} from "./pages/OperationalPages";
 import { ErrorState, Loading } from "./components/State";
 
 // ============================================================
@@ -60,9 +82,19 @@ function getSavedDemoRole() {
 // ============================================================
 
 const ROLE_PERMISSIONS = {
-  Administrator: ["/", "/flow", "/risk", "/patients", "/billing"],
-  "Hospital Staff": ["/", "/flow", "/risk", "/patients"],
-  Management: ["/", "/flow", "/risk", "/billing"],
+  Administrator: [
+    "/", "/flow", "/beds", "/risk", "/patients", "/intake", "/billing",
+    "/schedules", "/documents", "/departments", "/formulary", "/pager",
+    "/workforce", "/inventory", "/hr",
+  ],
+  "Hospital Staff": [
+    "/", "/flow", "/beds", "/risk", "/patients", "/intake", "/schedules",
+    "/documents", "/departments", "/formulary", "/pager",
+  ],
+  Management: [
+    "/", "/flow", "/beds", "/risk", "/billing", "/schedules", "/documents",
+    "/departments", "/pager", "/workforce", "/inventory", "/hr",
+  ],
 };
 
 const PUBLIC_AGGREGATE_BUILD = import.meta.env.VITE_PUBLIC_AGGREGATE === "1";
@@ -73,31 +105,21 @@ const PUBLIC_AGGREGATE_ROUTES = ["/", "/flow", "/billing"];
 // ============================================================
 
 const NAVIGATION = [
-  {
-    label: "Executive Dashboard",
-    path: "/",
-    icon: LayoutDashboard,
-  },
-  {
-  label: "Billing BI",
-  path: "/billing",
-  icon: ReceiptText,
-  },
-  {
-    label: "Patient Flow & LOS",
-    path: "/flow",
-    icon: Activity,
-  },
-  {
-    label: "Clinical Risk & Prediction",
-    path: "/risk",
-    icon: Brain,
-  },
-  {
-    label: "Patient Directory",
-    path: "/patients",
-    icon: Users,
-  },
+  { label: "Executive Dashboard", path: "/", icon: LayoutDashboard },
+  { label: "Patient Flow & LOS", path: "/flow", icon: Activity },
+  { label: "Bed Management", path: "/beds", icon: BedDouble },
+  { label: "Clinical Risk & Workflow", path: "/risk", icon: Brain },
+  { label: "Patient Directory", path: "/patients", icon: Users },
+  { label: "Patient Intake", path: "/intake", icon: UserPlus },
+  { label: "Billing BI", path: "/billing", icon: ReceiptText },
+  { label: "Physician & Shift Schedules", path: "/schedules", icon: CalendarDays },
+  { label: "Department Directory", path: "/departments", icon: Building2 },
+  { label: "On-call Pager Hub", path: "/pager", icon: PhoneCall },
+  { label: "Workforce Management", path: "/workforce", icon: BriefcaseBusiness },
+  { label: "Inventory Management", path: "/inventory", icon: Package },
+  { label: "Documents & Policies", path: "/documents", icon: FileText },
+  { label: "Drug & Treatment Formulary", path: "/formulary", icon: Pill },
+  { label: "HR & Payroll Self-Service", path: "/hr", icon: WalletCards },
 ];
 
 // ============================================================
@@ -107,9 +129,19 @@ const NAVIGATION = [
 const PAGE_TITLES = {
   "/": "Executive BI Dashboard",
   "/flow": "Patient Flow & LOS",
-  "/risk": "Clinical Risk & Prediction",
+  "/beds": "Patient Flow & Bed Management",
+  "/risk": "Clinical Risk & Workflow",
   "/patients": "Patient Directory",
+  "/intake": "Patient Intake",
   "/billing": "Billing BI",
+  "/schedules": "Physician & Shift Schedules",
+  "/documents": "Documents & Policies",
+  "/departments": "Department Directory",
+  "/formulary": "Drug & Treatment Formulary",
+  "/pager": "Staff & On-call Pager Hub",
+  "/workforce": "Workforce Management",
+  "/inventory": "Inventory Management",
+  "/hr": "HR & Payroll Self-Service",
 };
 
 // ============================================================
@@ -361,6 +393,17 @@ export default function App() {
                 }
               />
 
+              {/* BED MANAGEMENT */}
+
+              <Route
+                path="/beds"
+                element={
+                  canAccess("/beds")
+                    ? <BedManagement />
+                    : <Navigate to="/" replace />
+                }
+              />
+
               {/* CLINICAL RISK */}
 
               <Route
@@ -379,6 +422,17 @@ export default function App() {
                 element={
                   canAccess("/patients")
                     ? <Patients role={role} readOnly={readOnly} demo={publicAggregate} />
+                    : <Navigate to="/" replace />
+                }
+              />
+
+              {/* PATIENT INTAKE */}
+
+              <Route
+                path="/intake"
+                element={
+                  canAccess("/intake")
+                    ? <PatientIntake />
                     : <Navigate to="/" replace />
                 }
               />
@@ -404,6 +458,17 @@ export default function App() {
                     : <Navigate to="/" replace />
                 }
               />
+
+              {/* WORKFORCE & ADMINISTRATIVE MODULES */}
+
+              <Route path="/schedules" element={canAccess("/schedules") ? <Schedules /> : <Navigate to="/" replace />} />
+              <Route path="/documents" element={canAccess("/documents") ? <DocumentsPolicies /> : <Navigate to="/" replace />} />
+              <Route path="/departments" element={canAccess("/departments") ? <DepartmentDirectory /> : <Navigate to="/" replace />} />
+              <Route path="/formulary" element={canAccess("/formulary") ? <Formulary /> : <Navigate to="/" replace />} />
+              <Route path="/pager" element={canAccess("/pager") ? <PagerHub /> : <Navigate to="/" replace />} />
+              <Route path="/workforce" element={canAccess("/workforce") ? <Workforce /> : <Navigate to="/" replace />} />
+              <Route path="/inventory" element={canAccess("/inventory") ? <Inventory /> : <Navigate to="/" replace />} />
+              <Route path="/hr" element={canAccess("/hr") ? <HrPayroll /> : <Navigate to="/" replace />} />
 
               {/* UNKNOWN ROUTES */}
 
