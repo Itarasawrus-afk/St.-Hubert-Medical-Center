@@ -1,0 +1,113 @@
+[
+  {
+    "id": "diagnosis",
+    "label": "First diagnosis visit",
+    "features": {
+      "AGE_AT_VISIT": 28.0,
+      "GENDER": "Female",
+      "VISIT_TYPE": "Diagnosis",
+      "ADMISSION_MONTH": 3.0,
+      "ADMISSION_WEEKDAY": 0.0,
+      "ADMISSION_HOUR": 9.0,
+      "PRIOR_VISIT_COUNT": 0.0
+    },
+    "los": {
+      "success": true,
+      "task": "los",
+      "prediction": 100.6445083618164,
+      "unit": "days",
+      "model": "XGBoost",
+      "inference_format": "UBJSON",
+      "research_only": true,
+      "clinical_use": false
+    },
+    "subsequentVisit": {
+      "success": true,
+      "task": "subsequent_visit",
+      "positive_class_probability": 0.12365048378705978,
+      "standard_decision": 0,
+      "frozen_experimental_threshold": 0.08537115901708603,
+      "frozen_threshold_decision": 1,
+      "outcome_definition": "30-day subsequent-visit proxy; not confirmed readmission",
+      "model": "XGBoost",
+      "inference_format": "UBJSON",
+      "research_only": true,
+      "clinical_use": false,
+      "operational_alerts_approved": false
+    }
+  },
+  {
+    "id": "follow-up",
+    "label": "Diagnosis follow-up",
+    "features": {
+      "AGE_AT_VISIT": 45.0,
+      "GENDER": "Female",
+      "VISIT_TYPE": "Diagnosis",
+      "ADMISSION_MONTH": 6.0,
+      "ADMISSION_WEEKDAY": 2.0,
+      "ADMISSION_HOUR": 10.0,
+      "PRIOR_VISIT_COUNT": 1.0
+    },
+    "los": {
+      "success": true,
+      "task": "los",
+      "prediction": 88.2981185913086,
+      "unit": "days",
+      "model": "XGBoost",
+      "inference_format": "UBJSON",
+      "research_only": true,
+      "clinical_use": false
+    },
+    "subsequentVisit": {
+      "success": true,
+      "task": "subsequent_visit",
+      "positive_class_probability": 0.12043729424476624,
+      "standard_decision": 0,
+      "frozen_experimental_threshold": 0.08537115901708603,
+      "frozen_threshold_decision": 1,
+      "outcome_definition": "30-day subsequent-visit proxy; not confirmed readmission",
+      "model": "XGBoost",
+      "inference_format": "UBJSON",
+      "research_only": true,
+      "clinical_use": false,
+      "operational_alerts_approved": false
+    }
+  },
+  {
+    "id": "treatment",
+    "label": "Return treatment visit",
+    "features": {
+      "AGE_AT_VISIT": 63.0,
+      "GENDER": "Male",
+      "VISIT_TYPE": "Treatment",
+      "ADMISSION_MONTH": 10.0,
+      "ADMISSION_WEEKDAY": 4.0,
+      "ADMISSION_HOUR": 14.0,
+      "PRIOR_VISIT_COUNT": 3.0
+    },
+    "los": {
+      "success": true,
+      "task": "los",
+      "prediction": 97.07312774658203,
+      "unit": "days",
+      "model": "XGBoost",
+      "inference_format": "UBJSON",
+      "research_only": true,
+      "clinical_use": false
+    },
+    "subsequentVisit": {
+      "success": true,
+      "task": "subsequent_visit",
+      "positive_class_probability": 0.10960180312395096,
+      "standard_decision": 0,
+      "frozen_experimental_threshold": 0.08537115901708603,
+      "frozen_threshold_decision": 1,
+      "outcome_definition": "30-day subsequent-visit proxy; not confirmed readmission",
+      "model": "XGBoost",
+      "inference_format": "UBJSON",
+      "research_only": true,
+      "clinical_use": false,
+      "operational_alerts_approved": false
+    }
+  }
+]

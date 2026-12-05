@@ -116,7 +116,7 @@ const PAGE_TITLES = {
 // PROTECTED PATIENT DETAIL
 // ============================================================
 
-function ProtectedPatientDetail({ role }) {
+function ProtectedPatientDetail({ role, demo }) {
   const canViewPatients =
     role === "Administrator" ||
     role === "Hospital Staff";
@@ -125,7 +125,7 @@ function ProtectedPatientDetail({ role }) {
     return <Navigate to="/" replace />;
   }
 
-  return <PatientDetail />;
+  return <PatientDetail demo={demo} />;
 }
 
 // ============================================================
@@ -202,7 +202,7 @@ export default function App() {
       <Routes>
         <Route
           path="/login"
-          element={<Login onDemoAccess={handleDemoAccess} />}
+          element={<Login onDemoAccess={handleDemoAccess} publicAggregate={PUBLIC_AGGREGATE_BUILD} />}
         />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
@@ -213,7 +213,7 @@ export default function App() {
     return <Navigate to="/" replace />;
   }
 
-  const allowedRoutes = checking || publicAggregate
+  const allowedRoutes = checking
     ? PUBLIC_AGGREGATE_ROUTES
     : ROLE_PERMISSIONS[role] || [];
 
@@ -221,9 +221,7 @@ export default function App() {
     return allowedRoutes.includes(path);
   }
 
-  const currentTitle = (checking || publicAggregate) && !canAccess(location.pathname)
-    ? PAGE_TITLES["/"]
-    : PAGE_TITLES[location.pathname] ||
+  const currentTitle = PAGE_TITLES[location.pathname] ||
     (location.pathname.startsWith("/patients/")
       ? "Patient Record Detail"
       : "St. Hubert Medical Center");
@@ -316,10 +314,10 @@ export default function App() {
           </div>
 
           <div className="topbar-controls">
-            <div className="role-display" aria-label={`Signed in as ${role}`}>
+            <div className="role-display" aria-label={`Demo role: ${role}`}>
               <UserCircle size={19} color="#548675" />
               <div>
-                <span className="role-display-label">SIGNED IN AS</span>
+                <span className="role-display-label">DEMO ROLE</span>
                 <strong>{role}</strong>
               </div>
             </div>
@@ -376,7 +374,7 @@ export default function App() {
                 path="/risk"
                 element={
                   canAccess("/risk")
-                    ? <ClinicalRisk />
+                    ? <ClinicalRisk demo={publicAggregate} />
                     : <Navigate to="/" replace />
                 }
               />
@@ -387,7 +385,7 @@ export default function App() {
                 path="/patients"
                 element={
                   canAccess("/patients")
-                    ? <Patients role={role} readOnly={readOnly} />
+                    ? <Patients role={role} readOnly={readOnly} demo={publicAggregate} />
                     : <Navigate to="/" replace />
                 }
               />
@@ -398,7 +396,7 @@ export default function App() {
                 path="/patients/:patientId"
                 element={
                   canAccess("/patients")
-                    ? <ProtectedPatientDetail role={role} />
+                    ? <ProtectedPatientDetail role={role} demo={publicAggregate} />
                     : <Navigate to="/" replace />
                 }
               />

@@ -11,10 +11,12 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { DEMO_PATIENT_LABEL, getDemoDirectory } from "../demoPatients";
 import Panel from "../components/Panel";
 import { Loading, ErrorState } from "../components/State";
 
 const PAGE_SIZE = 20;
+const DEMO_PAGE_SIZE = 5;
 
 const DEFAULT_FILTERS = {
   sortBy: "patient_id",
@@ -34,9 +36,20 @@ const EMPTY_PATIENT = {
   marital_status: "",
 };
 
-export default function Patients({ role, readOnly }) {
+export default function Patients({ role, readOnly, demo = false }) {
+  return (
+    <PatientDirectory
+      key={demo ? "demo" : "live"}
+      role={role}
+      readOnly={readOnly}
+      demo={demo}
+    />
+  );
+}
+
+function PatientDirectory({ role, readOnly, demo }) {
   const canManagePatients =
-    !readOnly && (role === "Administrator" || role === "Hospital Staff");
+    !demo && !readOnly && (role === "Administrator" || role === "Hospital Staff");
 
   const [query, setQuery] = useState("");
   const [result, setResult] = useState(null);
@@ -46,6 +59,7 @@ export default function Patients({ role, readOnly }) {
 
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
+  const [appliedDemoSearch, setAppliedDemoSearch] = useState(null);
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [newPatient, setNewPatient] = useState(EMPTY_PATIENT);
@@ -62,9 +76,17 @@ export default function Patients({ role, readOnly }) {
     requestedPage = 1,
     selectedFilters = filters
   ) {
-    setLoading(true);
     setError("");
 
+    if (demo) {
+      setResult(getDemoDirectory(search, requestedPage, DEMO_PAGE_SIZE, selectedFilters));
+      setAppliedDemoSearch({ search, filters: selectedFilters });
+      setPage(requestedPage);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
     try {
       const response = await api.patientDirectory(
         search,
@@ -104,6 +126,14 @@ export default function Patients({ role, readOnly }) {
   function handleSearch(event) {
     event.preventDefault();
     load(query, 1);
+  }
+
+  function changePage(nextPage) {
+    if (demo && appliedDemoSearch) {
+      load(appliedDemoSearch.search, nextPage, appliedDemoSearch.filters);
+      return;
+    }
+    load(query, nextPage);
   }
 
   function updateFilter(name, value) {
@@ -242,7 +272,7 @@ export default function Patients({ role, readOnly }) {
           <p className="eyebrow">PATIENT RECORDS</p>
           <h1>Patient directory</h1>
           <p className="page-subtitle">
-            Search, filter, and open patient records.
+            {demo ? DEMO_PATIENT_LABEL : "Search, filter, and open patient records."}
           </p>
         </div>
 
@@ -630,9 +660,7 @@ export default function Patients({ role, readOnly }) {
                     type="button"
                     className="quiet-button"
                     disabled={page <= 1 || loading}
-                    onClick={() =>
-                      load(query, page - 1)
-                    }
+                    onClick={() => changePage(page - 1)}
                   >
                     <ChevronLeft size={15} />
                     Previous
@@ -642,9 +670,7 @@ export default function Patients({ role, readOnly }) {
                     type="button"
                     className="quiet-button"
                     disabled={page >= totalPages || loading}
-                    onClick={() =>
-                      load(query, page + 1)
-                    }
+                    onClick={() => changePage(page + 1)}
                   >
                     Next
                     <ChevronRight size={15} />

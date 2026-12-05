@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import Panel from "../components/Panel";
 import { Loading, ErrorState } from "../components/State";
+import demoPredictions from "../demoPredictions.json";
 
 function formatNumber(value) {
   return Number(value || 0).toLocaleString();
@@ -21,7 +22,7 @@ function toNumberOrNull(value) {
   return value === "" ? null : Number(value);
 }
 
-export default function ClinicalRisk() {
+export default function ClinicalRisk({ demo }) {
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState("");
   const [modelStatus, setModelStatus] = useState(null);
@@ -31,8 +32,13 @@ export default function ClinicalRisk() {
   const [subsequentResult, setSubsequentResult] = useState(null);
   const [predictionError, setPredictionError] = useState("");
   const [predicting, setPredicting] = useState(false);
+  const [selectedCaseId, setSelectedCaseId] = useState(demoPredictions[0].id);
+  const demoCase = demoPredictions.find(({ id }) => id === selectedCaseId);
+  const shownFeatures = demo ? demoCase.features : features;
 
   useEffect(() => {
+    if (demo) return;
+
     let active = true;
 
     api.patientSummary()
@@ -57,7 +63,7 @@ export default function ClinicalRisk() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [demo]);
 
   function updateFeature(event) {
     const { name, value } = event.target;
@@ -67,6 +73,11 @@ export default function ClinicalRisk() {
   async function runPredictions(event) {
     event.preventDefault();
     setPredictionError("");
+    if (demo) {
+      setLosResult(demoCase.los);
+      setSubsequentResult(demoCase.subsequentVisit);
+      return;
+    }
     setLosResult(null);
     setSubsequentResult(null);
     setPredicting(true);
@@ -95,12 +106,10 @@ export default function ClinicalRisk() {
     }
   }
 
-  if (error) return <ErrorState message={error} />;
-  if (!summary) return <Loading />;
+  if (!demo && error) return <ErrorState message={error} />;
+  if (!demo && !summary) return <Loading />;
 
-  const modelsLoaded =
-    modelStatus?.success === true &&
-    modelStatus?.status === "loaded";
+  const modelsLoaded = modelStatus?.success === true && modelStatus.status === "loaded";
 
   return (
     <div className="page-stack">
@@ -122,7 +131,7 @@ export default function ClinicalRisk() {
         proxy, not confirmed hospital readmission.
       </div>
 
-      <div className="metric-grid three">
+      {!demo && <div className="metric-grid three">
         <div className="metric-card">
           <span className="metric-label">Eligible completed visits</span>
           <div className="metric-value">
@@ -143,13 +152,17 @@ export default function ClinicalRisk() {
             {Number(summary.overall_visit_subsequent_rate || 0).toFixed(2)}%
           </div>
         </div>
-      </div>
+      </div>}
 
       <Panel
-        title="Portable XGBoost model status"
-        subtitle="Native UBJSON inference pipelines verified on Windows"
+        title={demo ? "Portable XGBoost models" : "Portable XGBoost model status"}
+        subtitle={demo ? "Outputs computed from fictional visit inputs" : "Native UBJSON inference pipelines verified on Windows"}
       >
-        {modelsLoaded ? (
+        {demo ? (
+          <div className="notice">
+            These research examples use precomputed outputs from the project’s two XGBoost models.
+          </div>
+        ) : modelsLoaded ? (
           <div className="notice">
             Both XGBoost models are loaded. Inference format:{" "}
             <strong>{modelStatus.format?.toUpperCase() || "UBJSON"}</strong>.
@@ -187,10 +200,27 @@ export default function ClinicalRisk() {
 
       <Panel
         title="Research prediction demonstration"
-        subtitle="Enter synthetic or otherwise appropriately authorized test features; do not enter patient identifiers."
+        subtitle={demo
+          ? "Choose a fictional visit to view the project’s model outputs."
+          : "Enter synthetic or otherwise appropriately authorized test features; do not enter patient identifiers."}
       >
+        {demo && (
+          <label className="filter-field">
+            <span>Fictional visit scenario</span>
+            <select
+              value={selectedCaseId}
+              onChange={(event) => {
+                setSelectedCaseId(event.target.value);
+                setLosResult(null);
+                setSubsequentResult(null);
+              }}
+            >
+              {demoPredictions.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>
+        )}
         <form onSubmit={runPredictions}>
-          <div className="filter-grid">
+          <fieldset className="filter-grid" disabled={demo} style={{ border: 0, padding: 0, margin: 0 }}>
             <label className="filter-field">
               <span>Age at visit</span>
               <input
@@ -198,13 +228,13 @@ export default function ClinicalRisk() {
                 name="AGE_AT_VISIT"
                 min="0"
                 max="120"
-                value={features.AGE_AT_VISIT}
+                value={shownFeatures.AGE_AT_VISIT}
                 onChange={updateFeature}
               />
             </label>
             <label className="filter-field">
               <span>Gender</span>
-              <select name="GENDER" value={features.GENDER} onChange={updateFeature}>
+              <select name="GENDER" value={shownFeatures.GENDER} onChange={updateFeature}>
                 <option value="">Missing</option>
                 <option value="Female">Female</option>
                 <option value="Male">Male</option>
@@ -213,7 +243,7 @@ export default function ClinicalRisk() {
             </label>
             <label className="filter-field">
               <span>Visit type</span>
-              <select name="VISIT_TYPE" value={features.VISIT_TYPE} onChange={updateFeature}>
+              <select name="VISIT_TYPE" value={shownFeatures.VISIT_TYPE} onChange={updateFeature}>
                 <option value="">Missing</option>
                 <option value="Diagnosis">Diagnosis</option>
                 <option value="Treatment">Treatment</option>
@@ -226,7 +256,7 @@ export default function ClinicalRisk() {
                 name="ADMISSION_MONTH"
                 min="1"
                 max="12"
-                value={features.ADMISSION_MONTH}
+                value={shownFeatures.ADMISSION_MONTH}
                 onChange={updateFeature}
               />
             </label>
@@ -237,7 +267,7 @@ export default function ClinicalRisk() {
                 name="ADMISSION_WEEKDAY"
                 min="0"
                 max="6"
-                value={features.ADMISSION_WEEKDAY}
+                value={shownFeatures.ADMISSION_WEEKDAY}
                 onChange={updateFeature}
               />
             </label>
@@ -248,7 +278,7 @@ export default function ClinicalRisk() {
                 name="ADMISSION_HOUR"
                 min="0"
                 max="23"
-                value={features.ADMISSION_HOUR}
+                value={shownFeatures.ADMISSION_HOUR}
                 onChange={updateFeature}
               />
             </label>
@@ -258,17 +288,17 @@ export default function ClinicalRisk() {
                 type="number"
                 name="PRIOR_VISIT_COUNT"
                 min="0"
-                value={features.PRIOR_VISIT_COUNT}
+                value={shownFeatures.PRIOR_VISIT_COUNT}
                 onChange={updateFeature}
               />
             </label>
-          </div>
+          </fieldset>
 
           <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap", marginTop: "16px" }}>
-            <button type="submit" disabled={predicting || !modelsLoaded}>
-              {predicting ? "Running predictions..." : "Run research predictions"}
+            <button type="submit" disabled={predicting || (!demo && !modelsLoaded)}>
+              {demo ? "Show research predictions" : predicting ? "Running predictions..." : "Run research predictions"}
             </button>
-            {!modelsLoaded && (
+            {!demo && !modelsLoaded && (
               <span className="muted">Prediction is disabled until both models report loaded.</span>
             )}
           </div>
@@ -317,13 +347,13 @@ export default function ClinicalRisk() {
         )}
       </Panel>
 
-      <div className="notice">
+      {!demo && <div className="notice">
         Historical evaluation metrics and live API inference demonstrations
         are different forms of evidence. Successful model loading and API
         responses establish technical integration, not predictive validity.
         No clinical deployment, automated alerts, or patient-level care
         decisions are supported.
-      </div>
+      </div>}
     </div>
   );
 }

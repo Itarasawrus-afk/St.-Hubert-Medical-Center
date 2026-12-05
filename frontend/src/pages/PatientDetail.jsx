@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
+import { DEMO_PATIENT_LABEL, getDemoPatient } from "../demoPatients";
 import Panel from "../components/Panel";
-import { Loading, ErrorState } from "../components/State";
+import { Loading, ErrorState, EmptyState } from "../components/State";
 
 const EMPTY_FORM = {
   first_name: "",
@@ -16,12 +17,23 @@ const EMPTY_FORM = {
   marital_status: "",
 };
 
-export default function PatientDetail() {
+export default function PatientDetail({ demo = false }) {
   const { patientId } = useParams();
 
-  const [record, setRecord] = useState(null);
+  return (
+    <PatientRecord
+      key={`${demo ? "demo" : "live"}:${patientId}`}
+      patientId={patientId}
+      demo={demo}
+    />
+  );
+}
+
+function PatientRecord({ patientId, demo }) {
+  const [liveRecord, setLiveRecord] = useState(null);
+  const record = demo ? getDemoPatient(patientId) : liveRecord;
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!demo);
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -34,6 +46,8 @@ export default function PatientDetail() {
   const [statusError, setStatusError] = useState("");
 
   async function loadRecord() {
+    if (demo) return;
+
     setLoading(true);
     setError("");
 
@@ -43,7 +57,7 @@ export default function PatientDetail() {
         { force: true }
       );
 
-      setRecord(response.data);
+      setLiveRecord(response.data);
     } catch (e) {
       setError(e.message || "Unable to load patient record.");
     } finally {
@@ -53,9 +67,11 @@ export default function PatientDetail() {
 
   useEffect(() => {
     loadRecord();
-  }, [patientId]);
+  }, [demo, patientId]);
 
   function startEditing(patient) {
+    if (demo) return;
+
     setForm({
       first_name: patient.F_NAME || "",
       middle_name: patient.M_NAME || "",
@@ -88,6 +104,7 @@ export default function PatientDetail() {
 
   async function saveChanges(event) {
     event.preventDefault();
+    if (demo) return;
 
     setSaving(true);
     setSaveMessage("");
@@ -126,6 +143,8 @@ export default function PatientDetail() {
   }
 
   async function handleDeactivate() {
+    if (demo) return;
+
     const patientName = [
       patient.F_NAME,
       patient.M_NAME,
@@ -164,6 +183,8 @@ export default function PatientDetail() {
   }
 
   async function handleReactivate() {
+    if (demo) return;
+
     const confirmed = window.confirm(
       `Are you sure you want to reactivate patient ${patient.PAT_ID}?`
     );
@@ -189,6 +210,22 @@ export default function PatientDetail() {
     } finally {
       setChangingStatus(false);
     }
+  }
+
+  if (demo && !record) {
+    return (
+      <div className="page-stack">
+        <div className="page-title-row">
+          <div>
+            <p className="eyebrow">PATIENT RECORD</p>
+            <h1>Patient record unavailable</h1>
+            <p className="page-subtitle">{DEMO_PATIENT_LABEL}</p>
+          </div>
+          <Link className="quiet-button" to="/patients">Back to directory</Link>
+        </div>
+        <EmptyState message="No fictional patient record matches this ID." />
+      </div>
+    );
   }
 
   if (loading) return <Loading />;
@@ -222,6 +259,8 @@ export default function PatientDetail() {
 
           <h1>{fullName || patient.PAT_ID}</h1>
 
+          {demo && <p className="page-subtitle">{DEMO_PATIENT_LABEL}</p>}
+
           <p className="page-subtitle">
             Patient ID: {patient.PAT_ID}
           </p>
@@ -245,7 +284,7 @@ export default function PatientDetail() {
             alignItems: "center",
           }}
         >
-          {isActive && (
+          {!demo && isActive && (
             <button
               type="button"
               className="primary-button"
@@ -256,7 +295,7 @@ export default function PatientDetail() {
             </button>
           )}
 
-          {isActive ? (
+          {!demo && (isActive ? (
             <button
               type="button"
               className="quiet-button"
@@ -282,7 +321,7 @@ export default function PatientDetail() {
                 ? "Reactivating..."
                 : "Reactivate patient"}
             </button>
-          )}
+          ))}
 
           <Link
             className="quiet-button"
@@ -321,7 +360,7 @@ export default function PatientDetail() {
 
       {/* EDIT FORM */}
 
-      {editing && isActive && (
+      {!demo && editing && isActive && (
         <Panel
           title="Edit patient information"
           subtitle="Update the patient's demographic and contact information."

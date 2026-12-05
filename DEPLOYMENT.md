@@ -78,7 +78,8 @@ Do not deploy patient-level data, private exports, credentials, local environmen
 
 ## St. Hubert public dashboard snapshot
 
-The production frontend uses the aggregate-only UI. A reviewed operator export reads
+The production frontend uses the public aggregate dashboard and a fictional-data
+demo for the patient and clinical modules. A reviewed operator export reads
 the St. Hubert schema over verified TLS and writes seven static JSON responses under
 a versioned directory on EC2. The public Nginx allowlist serves those responses
 directly. Other API routes retain the maintenance response.
@@ -88,6 +89,15 @@ statistics. It suppresses small and dominant contributor groups. Patient and vis
 records, individual clinical outcomes, inventory history, and vendor payments stay
 outside the public release. Repository artifacts contain the export code and synthetic
 tests. Production JSON is generated separately on EC2.
+
+The public login role picker demonstrates navigation. Patient Directory and Patient
+Record Detail use read-only fictional records bundled in the frontend. Clinical
+Risk shows research outputs from the project's XGBoost models for fixed fictional
+scenarios. It does not submit inputs to an inference API. To regenerate the examples
+after a model update, install `backend/requirements.txt` and run
+`python backend/generate_demo_predictions.py` from the repository root without
+database credentials. Review the generated `frontend/src/demoPredictions.json`
+before committing it.
 
 The scripts in deploy/public-dashboard expect the existing backend Python runtime,
 the private /etc/sthubertmc/mysql.json configuration, and /etc/sthubertmc/rds-ca.pem.

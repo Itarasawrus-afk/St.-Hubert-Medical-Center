@@ -7,7 +7,7 @@ const ROLE_DESCRIPTIONS = {
   Management: "Access executive, operational, and billing views.",
 };
 
-export default function Login({ onDemoAccess }) {
+export default function Login({ onDemoAccess, publicAggregate }) {
   const [selectedRole, setSelectedRole] = useState("Administrator");
 
   return (
@@ -162,6 +162,7 @@ export default function Login({ onDemoAccess }) {
 
             <p className="login-access-note">
               No username or password is required for this academic demonstration.
+              {publicAggregate && " Patient records shown in the demo are fictional."}
             </p>
           </div>
 
