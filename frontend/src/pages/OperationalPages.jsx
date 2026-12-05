@@ -32,6 +32,7 @@ import {
   demoFormulary,
   demoInventory,
   demoInventoryMovements,
+  demoVendors,
   demoLeaveRequests,
   demoShifts,
   demoStaff,
@@ -498,6 +499,10 @@ export function Workforce() {
       <Panel title="Department directory" subtitle="Department hierarchy and staffing totals">
         <div className="table-scroll"><table><thead><tr><th>Department</th><th>Department lead</th><th>Location</th><th>Staff count</th><th>Roster</th></tr></thead><tbody>{departmentStaff.map((item) => <tr key={item.id}><td><strong>{item.name}</strong></td><td>{item.head}</td><td>{item.location}</td><td>{item.staff}</td><td><Link to="/schedules">View shifts</Link></td></tr>)}</tbody></table></div>
       </Panel>
+
+      <Panel title="Staff directory" subtitle="Sample personnel roster · fictional names and assignments">
+        <div className="table-scroll"><table><thead><tr><th>Staff member</th><th>Role</th><th>Department</th><th>Shift</th><th>Availability</th></tr></thead><tbody>{demoStaff.map((person) => <tr key={person.id}><td><strong>{person.name}</strong><small>{person.id}</small></td><td>{person.title}</td><td>{person.department}</td><td><StatusTag tone={person.shift === "Night" ? "night" : "day"}>{person.shift}</StatusTag></td><td><StatusTag tone={person.status === "On call" ? "success" : "neutral"}>{person.status}</StatusTag></td></tr>)}</tbody></table></div>
+      </Panel>
       <div className="ops-quick-links"><Link to="/schedules"><CalendarDays size={15}/> Shift schedules</Link><Link to="/pager"><Phone size={15}/> On-call pager hub</Link><Link to="/hr"><Users size={15}/> HR self-service</Link></div>
     </div>
   );
@@ -519,7 +524,7 @@ export function Inventory() {
       <div className="metric-grid four">
         <MetricCard label="Tracked items" value={demoInventory.length} detail="Fictional stock records" />
         <MetricCard label="Low-stock alerts" value={lowStock.length} detail="At or below reorder level" />
-        <MetricCard label="Received today" value="61" detail="Sample units" />
+        <MetricCard label="Received today" value="60" detail="Sample units" />
         <MetricCard label="Issued today" value="44" detail="Sample units" />
       </div>
       <Panel title="Stock overview" subtitle="Filter by item, SKU, category, or storage location">
@@ -537,7 +542,11 @@ export function Inventory() {
       <Panel title="Recent inventory movements" subtitle="Sample receipts and issues">
         <div className="table-scroll"><table><thead><tr><th>Date</th><th>Item</th><th>SKU</th><th>Movement</th><th>Quantity</th><th>Location</th></tr></thead><tbody>{demoInventoryMovements.map((movement,index) => <tr key={index}><td>{movement.date}</td><td>{movement.item}</td><td>{movement.sku}</td><td><StatusTag tone={movement.movement === "Received" ? "success" : "neutral"}>{movement.movement}</StatusTag></td><td>{movement.quantity}</td><td>{movement.location}</td></tr>)}</tbody></table></div>
       </Panel>
-      <div className="notice">Stock quantities, SKUs, locations, and movements are fictional. Restock actions change only the local demonstration view and do not create purchase orders or update a warehouse system.</div>
+
+      <Panel title="Supplier & vendor directory" subtitle="Sample approved suppliers and review states">
+        <div className="table-scroll"><table><thead><tr><th>Vendor</th><th>Category</th><th>Contact</th><th>Last delivery</th><th>Status</th></tr></thead><tbody>{demoVendors.map((vendor) => <tr key={vendor.id}><td><strong>{vendor.name}</strong><small>{vendor.id}</small></td><td>{vendor.category}</td><td>{vendor.contact}</td><td>{vendor.lastDelivery}</td><td><StatusTag tone={vendor.status === "Approved" ? "success" : "warning"}>{vendor.status}</StatusTag></td></tr>)}</tbody></table></div>
+      </Panel>
+      <div className="notice">Stock quantities, SKUs, locations, vendors, and movements are fictional. Restock actions change only the local demonstration view and do not create purchase orders or update a warehouse system.</div>
     </div>
   );
 }
