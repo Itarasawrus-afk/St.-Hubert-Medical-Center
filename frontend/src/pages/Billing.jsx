@@ -152,9 +152,7 @@ export default function Billing({ publicAggregate = false }) {
           <p className="eyebrow">FINANCIAL PERFORMANCE</p>
           <h1>Billing BI</h1>
           <p className="page-subtitle">
-            {publicAggregate
-              ? "Recorded billing totals and monthly activity from the public aggregate snapshot."
-              : "Monitor recorded billing amounts and billing activity."}
+            Monitor recorded billing amounts and billing activity.
           </p>
         </div>
       </div>
@@ -275,7 +273,7 @@ export default function Billing({ publicAggregate = false }) {
           <Panel
             title="Billing trends"
             subtitle={publicAggregate
-              ? "Monthly billing record counts included in the public snapshot."
+              ? "Monthly billing activity."
               : "Daily billing activity for the selected date range."}
           >
             {totalRecords > 0 ? (
@@ -371,7 +369,7 @@ export default function Billing({ publicAggregate = false }) {
             ) : (
               <p className="empty-inline">
                 {publicAggregate
-                  ? "No monthly billing counts are available in this snapshot."
+                  ? "No monthly billing records are available."
                   : "No billing trend records are available for this date range."}
               </p>
             )}
@@ -388,7 +386,7 @@ export default function Billing({ publicAggregate = false }) {
                 <span>Total billed amount</span>
                 <b>
                   {publicAggregate
-                    ? "Total recorded billed amount in the snapshot."
+                    ? "Total recorded billed amount."
                     : "Sum of total billed amounts in the billing summary view."}
                 </b>
               </div>
@@ -397,7 +395,7 @@ export default function Billing({ publicAggregate = false }) {
                 <span>Billing records</span>
                 <b>
                   {publicAggregate
-                    ? "Number of billing records in the snapshot."
+                    ? "Number of billing records."
                     : "Sum of billing record counts in the selected date range."}
                 </b>
               </div>

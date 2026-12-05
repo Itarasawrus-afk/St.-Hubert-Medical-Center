@@ -339,9 +339,7 @@ export default function PatientFlow({ publicAggregate = false }) {
           </h1>
 
           <p className="page-subtitle">
-            {publicAggregate
-              ? "Monthly visit activity and average length of stay from the public aggregate snapshot."
-              : "Historical visit activity, recorded visit duration, and patient-flow patterns."}
+            Historical visit activity, recorded visit duration, and patient-flow patterns.
           </p>
         </div>
 
@@ -412,7 +410,7 @@ export default function PatientFlow({ publicAggregate = false }) {
       <Panel
         title={publicAggregate ? "Monthly visit entries" : "Daily patient entries"}
         subtitle={publicAggregate
-          ? "Visit entries by admission month · latest 30 published months"
+          ? "Visit entries by admission month · latest 30 available months"
           : "Visit entries by admission date · latest 30 available dates"}
       >
 
@@ -458,7 +456,7 @@ export default function PatientFlow({ publicAggregate = false }) {
 
           <EmptyState
             message={publicAggregate
-              ? "No monthly visit counts are available in this snapshot."
+              ? "No monthly visit counts are available."
               : "No patient-flow records match the selected filters."}
           />
 

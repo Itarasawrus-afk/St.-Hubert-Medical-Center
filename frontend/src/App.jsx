@@ -143,9 +143,7 @@ export default function App() {
   const publicAggregate = PUBLIC_AGGREGATE_BUILD || apiStatus?.publicAggregate === true;
   const readOnly = publicAggregate || (apiStatus?.readOnly ?? import.meta.env.PROD);
   const ready = apiStatus?.ready === true && (!publicAggregate || apiStatus.publicAggregate);
-  const readyStatus = publicAggregate
-    ? "Public aggregate snapshot"
-    : readOnly ? "Read-only preview · No records" : "System connected";
+  const readyStatus = readOnly && !publicAggregate ? "Read-only preview · No records" : "System connected";
   const dataStatus = checking
     ? "Checking dashboard data"
     : ready ? readyStatus : "Dashboard data pending";
@@ -341,7 +339,7 @@ export default function App() {
         <main className="content">
 
           {checking ? <Loading /> : publicAggregate && !ready ? (
-            <ErrorState message="The public aggregate snapshot is unavailable." />
+            <ErrorState message="Dashboard data is unavailable." />
           ) : (
             <Routes>
 
@@ -349,12 +347,7 @@ export default function App() {
 
               <Route
                 path="/"
-                element={
-                  <Dashboard
-                    publicAggregate={publicAggregate}
-                    generatedAt={apiStatus?.generatedAt}
-                  />
-                }
+                element={<Dashboard publicAggregate={publicAggregate} />}
               />
 
               {/* PATIENT FLOW */}

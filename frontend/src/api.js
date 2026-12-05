@@ -12,7 +12,6 @@ export async function checkApiReadiness(signal) {
     ready: publicAggregate || status.database_status === "connected",
     readOnly: publicAggregate || status.read_only === true,
     publicAggregate,
-    generatedAt: status.generated_at,
   };
 }
 

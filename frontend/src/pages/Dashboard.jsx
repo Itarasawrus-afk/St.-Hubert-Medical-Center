@@ -25,7 +25,7 @@ import Panel from "../components/Panel";
 import { Loading, ErrorState, EmptyState } from "../components/State";
 
 
-export default function Dashboard({ publicAggregate = false, generatedAt }) {
+export default function Dashboard({ publicAggregate = false }) {
   const [data, setData] = useState(null);
   const [trends, setTrends] = useState(null);
   const [error, setError] = useState("");
@@ -105,10 +105,6 @@ export default function Dashboard({ publicAggregate = false, generatedAt }) {
     publicAggregate && value == null ? "—" : Number(value || 0).toLocaleString();
 
   const los = data?.los || {};
-  const snapshotDate = Date.parse(generatedAt);
-  const publishedDate = Number.isFinite(snapshotDate)
-    ? new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "UTC" }).format(snapshotDate)
-    : null;
 
   return (
     <div className="page-stack">
@@ -122,15 +118,11 @@ export default function Dashboard({ publicAggregate = false, generatedAt }) {
           <h1>Executive dashboard</h1>
 
           <p className="page-subtitle">
-            {publicAggregate
-              ? "Historical hospital activity from the public aggregate snapshot."
-              : "Historical hospital activity and operational indicators from the analytics database."}
+            Historical hospital activity and operational indicators from the analytics database.
           </p>
         </div>
 
-        {publicAggregate
-          ? publishedDate && <p className="page-subtitle">Snapshot generated {publishedDate}</p>
-          : (
+        {!publicAggregate && (
             <button
               className="quiet-button"
               onClick={() => load(true)}
@@ -187,7 +179,7 @@ export default function Dashboard({ publicAggregate = false, generatedAt }) {
         <Panel
           title="Patient flow"
           subtitle={publicAggregate
-            ? "Monthly visit entries · latest 14 published months"
+            ? "Monthly visit entries · latest 14 months"
             : "Daily visit entries · latest 14 available dates"}
         >
           {flow.length > 0 ? (
