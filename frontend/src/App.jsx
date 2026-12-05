@@ -27,9 +27,9 @@ import {
   Pill,
   UserPlus,
   PhoneCall,
-  WalletCards,
+  Wallet,
   Package,
-  BriefcaseBusiness,
+  Briefcase,
 } from "lucide-react";
 
 import Dashboard from "./pages/Dashboard";
@@ -115,11 +115,11 @@ const NAVIGATION = [
   { label: "Physician & Shift Schedules", path: "/schedules", icon: CalendarDays },
   { label: "Department Directory", path: "/departments", icon: Building2 },
   { label: "On-call Pager Hub", path: "/pager", icon: PhoneCall },
-  { label: "Workforce Management", path: "/workforce", icon: BriefcaseBusiness },
+  { label: "Workforce Management", path: "/workforce", icon: Briefcase },
   { label: "Inventory Management", path: "/inventory", icon: Package },
   { label: "Documents & Policies", path: "/documents", icon: FileText },
   { label: "Drug & Treatment Formulary", path: "/formulary", icon: Pill },
-  { label: "HR & Payroll Self-Service", path: "/hr", icon: WalletCards },
+  { label: "HR & Payroll Self-Service", path: "/hr", icon: Wallet },
 ];
 
 // ============================================================
