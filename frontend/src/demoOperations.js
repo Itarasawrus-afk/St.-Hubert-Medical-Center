@@ -95,3 +95,9 @@ export const demoLeaveRequests = [
   { id:"LEAVE-DEMO-001", type:"Vacation leave", dates:"December 18–19, 2026", days:2, status:"Pending manager review" },
   { id:"LEAVE-DEMO-002", type:"Personal leave", dates:"November 12, 2026", days:1, status:"Approved" },
 ];
+
+export const demoVendors = [
+  { id:"VND-DEMO-001", name:"Northstar Medical Supply", category:"Clinical supplies", contact:"M. Ellis", status:"Approved", lastDelivery:"2026-12-05" },
+  { id:"VND-DEMO-002", name:"Harbor Clinical Goods", category:"PPE & safety", contact:"J. Quinn", status:"Approved", lastDelivery:"2026-12-04" },
+  { id:"VND-DEMO-003", name:"Evergreen Medical Systems", category:"Medical equipment", contact:"A. Blake", status:"Under review", lastDelivery:"2026-11-28" },
+];
