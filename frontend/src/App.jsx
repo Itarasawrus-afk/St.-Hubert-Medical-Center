@@ -89,7 +89,7 @@ const ROLE_PERMISSIONS = {
   ],
   "Hospital Staff": [
     "/", "/flow", "/beds", "/risk", "/patients", "/intake", "/schedules",
-    "/documents", "/departments", "/formulary", "/pager",
+    "/documents", "/departments", "/formulary", "/pager", "/hr",
   ],
   Management: [
     "/", "/flow", "/beds", "/risk", "/billing", "/schedules", "/documents",
