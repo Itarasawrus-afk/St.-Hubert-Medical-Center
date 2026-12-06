@@ -106,22 +106,42 @@ const PUBLIC_AGGREGATE_ROUTES = ["/", "/flow", "/billing"];
 // NAVIGATION ITEMS
 // ============================================================
 
-const NAVIGATION = [
-  { label: "Executive Dashboard", path: "/", icon: LayoutDashboard },
-  { label: "Patient Flow & LOS", path: "/flow", icon: Activity },
-  { label: "Bed Management", path: "/beds", icon: BedDouble },
-  { label: "Clinical Risk & Workflow", path: "/risk", icon: Brain },
-  { label: "Patient Directory", path: "/patients", icon: Users },
-  { label: "Patient Intake", path: "/intake", icon: UserPlus },
-  { label: "Billing BI", path: "/billing", icon: ReceiptText },
-  { label: "Physician & Shift Schedules", path: "/schedules", icon: CalendarDays },
-  { label: "Department Directory", path: "/departments", icon: Building2 },
-  { label: "On-call Pager Hub", path: "/pager", icon: PhoneCall },
-  { label: "Workforce Management", path: "/workforce", icon: Briefcase },
-  { label: "Inventory Management", path: "/inventory", icon: Package },
-  { label: "Documents & Policies", path: "/documents", icon: FileText },
-  { label: "Drug & Treatment Formulary", path: "/formulary", icon: Pill },
-  { label: "HR & Payroll Self-Service", path: "/hr", icon: Wallet },
+const NAVIGATION_GROUPS = [
+  {
+    label: "OVERVIEW",
+    items: [
+      { label: "Executive Dashboard", path: "/", icon: LayoutDashboard },
+      { label: "Billing BI", path: "/billing", icon: ReceiptText },
+    ],
+  },
+  {
+    label: "CLINICAL OPERATIONS",
+    items: [
+      { label: "Patient Flow & LOS", path: "/flow", icon: Activity },
+      { label: "Bed Management", path: "/beds", icon: BedDouble },
+      { label: "Clinical Risk & Workflow", path: "/risk", icon: Brain },
+      { label: "Patient Directory", path: "/patients", icon: Users },
+      { label: "Patient Intake", path: "/intake", icon: UserPlus },
+    ],
+  },
+  {
+    label: "PEOPLE & DEPARTMENTS",
+    items: [
+      { label: "Physician & Shift Schedules", path: "/schedules", icon: CalendarDays },
+      { label: "Department Directory", path: "/departments", icon: Building2 },
+      { label: "On-call Pager Hub", path: "/pager", icon: PhoneCall },
+      { label: "Workforce Management", path: "/workforce", icon: Briefcase },
+      { label: "HR & Payroll Self-Service", path: "/hr", icon: Wallet },
+    ],
+  },
+  {
+    label: "SUPPLY & GOVERNANCE",
+    items: [
+      { label: "Inventory Management", path: "/inventory", icon: Package },
+      { label: "Documents & Policies", path: "/documents", icon: FileText },
+      { label: "Drug & Treatment Formulary", path: "/formulary", icon: Pill },
+    ],
+  },
 ];
 
 // ============================================================
@@ -306,26 +326,33 @@ export default function App() {
         {/* NAVIGATION LINKS */}
 
         <nav aria-label="Primary navigation">
-          {NAVIGATION
-            .filter((item) => canAccess(item.path))
-            .map((item) => {
-              const Icon = item.icon;
+          {NAVIGATION_GROUPS.map((group) => {
+            const visibleItems = group.items.filter((item) => canAccess(item.path));
+            if (!visibleItems.length) return null;
 
-              return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end={item.path === "/"}
-                  className={({ isActive }) =>
-                    `nav-link ${isActive ? "active" : ""}`
-                  }
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <Icon size={17} />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
+            return (
+              <div className="sidebar-nav-section" key={group.label}>
+                <p className="sidebar-nav-heading">{group.label}</p>
+                {visibleItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      end={item.path === "/"}
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? "active" : ""}`
+                      }
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Icon size={17} />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+              </div>
+            );
+          })}
         </nav>
 
         {/* SIDEBAR FOOTER */}
