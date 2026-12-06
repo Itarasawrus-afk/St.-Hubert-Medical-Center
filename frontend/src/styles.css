@@ -3244,3 +3244,24 @@ table {
     margin-top: 9px;
   }
 }
+
+
+/* Keep operational states clear without decorative stripes or card shadows. */
+.ops-bed-card,
+.bed-card-occupied,
+.bed-card-ready,
+.bed-card-cleaning,
+.bed-card-reserved {
+  border-left: 1px solid #e5ede7;
+}
+
+.ops-department-card,
+.ops-staff-card {
+  box-shadow: none;
+  border-radius: 8px;
+}
+
+.ops-funnel-track span,
+.ops-bar-track span {
+  background: #4f8667;
+}
