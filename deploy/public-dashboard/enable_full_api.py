@@ -30,8 +30,8 @@ SNAPSHOT_MARKER = "# St. Hubert public aggregate snapshot"
 FULL_API_MARKER = "# St. Hubert full synthetic-data API"
 MAINTENANCE_HEADER = "X-StHubert-Data-Maintenance active always;"
 LOCATION_PATTERN = re.compile(
-    r"(?ms)^(?P<indent>[ \\t]*)location \\^~ /api/v1/ \\{\\n"
-    r"(?P<body>.*?)^(?P=indent)\\}"
+    r"(?ms)^(?P<indent>[ \t]*)location \^~ /api/v1/ \{\n"
+    r"(?P<body>.*?)^(?P=indent)\}"
 )
 
 
