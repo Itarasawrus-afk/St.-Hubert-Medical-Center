@@ -28,8 +28,12 @@ Copy `.env.example` to a local `.env` file and supply the authorized database co
 | `DB_NAME` | `st_hubert_analytics` | Database name |
 | `DB_USER` | placeholder | Database account |
 | `DB_PASSWORD` | placeholder | Database password |
+| `STHUBERT_EMPTY_PREVIEW` | `0` | Set to `1` only for the intentionally empty read-only preview |
+| `STHUBERT_DB_CONFIG` | optional private JSON path | EC2 runtime JSON containing the MySQL connection values and TLS configuration source |
 
-The actual `.env` file is local configuration and must not be committed. Use a dedicated least-privilege database account and a secrets mechanism in hosted environments. Confirm the schema and required views are present before testing BI endpoints.
+The actual `.env` file is local configuration and must not be committed. Use a dedicated database account and a secrets mechanism in hosted environments. Confirm the schema and required views are present before testing BI endpoints. The public project build uses full API mode and is intended to connect only to the approved synthetic database. Never configure it against a live hospital database or real patient information.
+
+For the full API, set `STHUBERT_EMPTY_PREVIEW=0`. The value `1` activates the restricted empty-preview middleware, which pauses when it detects records and blocks writes and research model routes.
 
 ## Run the API
 
@@ -114,3 +118,28 @@ The integrated models are for academic research and technical demonstration only
 - [Portable XGBoost integration notes](XGBOOST_INTEGRATION_README.txt)
 - [Backend deployment handoff](DEPLOYMENT_HANDOFF.md)
 - [V2 modeling research and held-out evaluation](../predictive%20model/St_Hubert_V2/README.md)
+
+
+## Full API deployment
+
+The frontend build no longer enables the public aggregate snapshot. In full
+mode, the API health response must include `publication_mode=full_api`,
+`database_status=connected`, and `read_only=false`.
+
+The EC2 Nginx server must proxy `/api/v1/` to the loopback FastAPI service.
+The legacy aggregate snapshot installer creates exact-match static routes
+and a maintenance fallback; it must not be run after full API activation.
+Use `deploy/public-dashboard/enable_full_api.py` on EC2 to remove those
+static aliases and install the guarded loopback proxy after confirming the
+backend is running in full mode.
+
+The static frontend GitHub workflow does not deploy or restart FastAPI and
+does not change server environment variables or Nginx. See the root
+Deployment Overview for the full activation and verification sequence.
+
+**Public API access:** The current role selector is not authentication, and
+the backend does not enforce user roles. Full API mode makes the configured
+synthetic dataset publicly reachable and exposes the existing write
+endpoints. Keep the connected source synthetic until server-side
+authentication, authorization, and audit logging are implemented and
+reviewed.
