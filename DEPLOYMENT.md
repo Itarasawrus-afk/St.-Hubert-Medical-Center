@@ -1,108 +1,97 @@
 # Deployment Overview
 
-## Current deployment boundary
+## Deployment Layout
 
-The repository contains a GitHub Actions workflow named **Deploy paid site** at `.github/workflows/paid-site.yml`. The workflow prepares a bounded static-site package from the frontend build output and runs the configured static-site deployment process.
+The St. Hubert BI application runs as a static React/Vite frontend and a separate FastAPI backend connected to the project's MySQL dataset.
 
-**This workflow does not deploy the FastAPI backend.** Backend hosting, Python runtime, API networking, database connectivity, secrets, and model-artifact availability must be configured and deployed separately. See [Backend Deployment Handoff](backend/DEPLOYMENT_HANDOFF.md).
+The frontend build now targets **full API mode**, not the public aggregate snapshot. The browser expects GET /api/v1/health to return publication_mode = full_api, database_status = connected, and read_only = false.
 
-## Frontend static-site build
+If the API is still serving the old aggregate snapshot or empty preview, the application reports the data service as unavailable and does not treat the snapshot as a full API connection.
 
-The committed build script is `deploy/build.sh`. It:
+The GitHub Actions workflow deploys the static frontend only. It does not deploy or restart FastAPI, change the EC2 environment, or edit Nginx. Those backend and server steps remain separate.
 
-1. Installs frontend dependencies using `npm ci` from the lockfile.
-2. Runs `npm run build` in `frontend/`.
-3. Copies the Vite production output from `frontend/dist/` into `deploy/site/`.
+## Frontend Build
 
-To build locally:
+Run:
 
-```bash
+~~~bash
 bash deploy/build.sh
-```
+~~~
 
-The expected static entry point is `deploy/site/index.html`. Only files intended to be publicly served should be placed in the deployment site directory. Do not put `.env` files, credentials, database files, private datasets, or patient-level exports in the static build output.
+The script installs locked frontend dependencies, sets VITE_PUBLIC_AGGREGATE=0, builds the application, and copies the output to deploy/site/.
 
-## Frontend API configuration
+The frontend API base defaults to same-origin /api/v1 in production. Nginx must proxy that prefix to FastAPI on the EC2 loopback interface.
 
-The frontend reads `VITE_API_BASE_URL`. The checked-in example is:
+## Full Synthetic-Data API Configuration
 
-```env
-VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
-```
+**Only point the API at the approved synthetic project database. Do not connect this public site to a live hospital database or a database containing real patient information.** The API exposes patient-level routes in full mode.
 
-Set the production API base URL in the frontend build environment before generating the production bundle. The value must point to the deployed FastAPI service and include the `/api/v1` prefix. Do not publish an example or placeholder hostname as a real endpoint.
+On the EC2 backend host:
 
-The backend CORS allowlist currently contains only the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`. The production frontend origin must be reviewed and explicitly configured before browser-based production access is expected to work.
+1. Deploy the reviewed backend/ code and the matching backend/model_artifacts/ directory.
+2. Install the pinned full backend requirements from backend/requirements.txt. Do not use requirements-preview.txt for full mode.
+3. Configure the FastAPI service environment:
+   - STHUBERT_EMPTY_PREVIEW=0
+   - STHUBERT_DB_CONFIG=/etc/sthubertmc/mysql.json
+4. Confirm that the private JSON config points to the synthetic MySQL database. It must contain the expected host, port, database, user, and password keys. Keep it outside the repository and do not print or commit its contents.
+5. Keep the configured database CA at /etc/sthubertmc/rds-ca.pem. The connection uses TLS.
+6. Restart the existing FastAPI service using the service name and process manager configured on that host. Confirm it is listening on loopback, normally 127.0.0.1:8000.
+7. Check GET http://127.0.0.1:8000/api/v1/health locally. It must report publication_mode=full_api, database_status=connected, and read_only=false.
 
-## Backend deployment is separate
+The environment variable STHUBERT_EMPTY_PREVIEW=1 intentionally activates the old empty, read-only preview middleware. It blocks writes and non-preview routes. The full frontend will not consider that state a healthy full API.
 
-The FastAPI application is in `backend/`. It requires:
+## Switch the Public Nginx API Route
 
-- The documented Python runtime and pinned dependencies in `backend/requirements.txt`.
-- Secure production database environment variables.
-- The required MySQL schema and authorized data.
-- The portable XGBoost model artifacts under `backend/model_artifacts/xgboost_portable/`.
-- A production process manager, network configuration, HTTPS, logging, monitoring, and CORS configuration.
+After FastAPI is running in full mode and the synthetic database is confirmed, run the guarded activation script as root on the EC2 host from the reviewed repository checkout:
 
-The repository does not provide a complete backend hosting configuration in the static-site workflow. Do not infer that a successful frontend deployment means the API, database, or model service is deployed.
+~~~bash
+sudo python3 deploy/public-dashboard/enable_full_api.py
+~~~
 
-## Database migrations
+The script:
+- verifies the expected St. Hubert Nginx config and symlink;
+- removes the exact-match static aggregate snapshot locations installed by the old snapshot installer;
+- replaces the maintenance-only /api/v1/ location with a reverse proxy to http://127.0.0.1:8000;
+- backs up the Nginx config before changing it;
+- runs nginx -t before reloading Nginx;
+- checks both public hostnames, the full API health signal, a patient-directory response, overview, workforce, and inventory endpoints;
+- restores the prior Nginx config automatically if validation fails.
 
-The workflow also contains a migration-validation stage for numbered SQL migration pairs under `deploy/migrations/`. Each migration is expected to have a matching verification file. This is a separate schema-change mechanism; it is not a substitute for the project's database setup, data-loading process, or backend deployment. Review the workflow and migration files before introducing a production schema change.
+For a different loopback API port, pass --backend-url http://127.0.0.1:PORT. The script intentionally rejects non-loopback backend targets.
 
-## UST empty-data preview
+The script must be run only after the backend environment has been switched to STHUBERT_EMPTY_PREVIEW=0. It does not edit secrets, database config, systemd environment, Python dependencies, or the FastAPI service.
 
-For a fresh preview, apply `database/deployment/empty_preview_schema.sql` to the existing project schema after confirming it contains zero objects and taking a schema-only backup. This file creates the analytics tables and views and loads zero records. The project runtime uses a separate read-only MySQL account over verified TLS.
+## Authentication and Public Exposure
 
-Install `backend/requirements-preview.txt`, set `STHUBERT_EMPTY_PREVIEW=1`, and point `STHUBERT_DB_CONFIG` at the private runtime JSON with `host`, `port`, `database`, `user`, and `password`. The host provides the RDS CA at `/etc/sthubertmc/rds-ca.pem`. Run FastAPI from `backend/` on the project’s loopback port and proxy `/api/v1/` from the frontend origin.
+The current sign-in role selector controls frontend navigation; it is not server-side authentication. The FastAPI routes currently do not enforce user identity or role permissions. In full API mode, anyone who can reach the public API may be able to read or modify the configured dataset through the exposed endpoints.
 
-The public preview serves the empty dashboard and pauses if it detects records. Patient details, writes, and research predictions require a separate rollout. Put the public API back into maintenance mode before an approved data import and verify appropriate access before publishing data.
+That is acceptable only while the connected dataset is synthetic and contains no real patient, employee, financial, or other confidential information. Do not use this public configuration for live hospital records. Before any real hospital use, implement and test server-side authentication, authorization, audit logging, rate limiting, and institutional security/privacy approval.
 
-## Deployment verification
+## Legacy Aggregate Snapshot Tools
 
-After the frontend is published, verify:
+deploy/public-dashboard/export_snapshot.py and install_snapshot.py are retained as legacy aggregate-only tooling. They are not part of the full API release path. Do not run install_snapshot.py after activating full API mode; it reinstalls the aggregate allowlist and maintenance fallback.
 
-- The static site serves its expected `index.html` and assets.
-- The production frontend build uses the confirmed API base URL.
-- The browser can reach the API from the production origin after CORS is configured.
-- The backend `GET /health` endpoint reports database connectivity.
-- The model status endpoint reports successful loading in the deployed backend environment.
-- Prediction endpoints are tested only with synthetic or otherwise approved non-identifying research/demo inputs.
+The exporter's normal database mode reads the database configured inside that script and produces aggregate-only JSON. Its --dry-run path generates small hard-coded synthetic aggregate examples; it does not export the complete synthetic patient dataset. Neither path replaces the full FastAPI/database connection described above.
 
-For detailed backend responsibilities and checks, use [Backend Deployment Handoff](backend/DEPLOYMENT_HANDOFF.md).
+## Other Functional-Module Persistence
 
-## Safety and data handling
+Patient directory, patient records, and patient create/update operations use the existing patient API when full mode is available. Overview, patient flow/LOS, billing summaries/trends, workforce summaries, inventory summary/movement reads, and XGBoost inference use the backend endpoints already present in the repository.
 
-Do not deploy patient-level data, private exports, credentials, local environment files, or unapproved research artifacts as public static assets. Predictive models remain research/demo only and are not approved for clinical decisions, operational alerts, or patient-care workflows.
+Bed-register edits, shift-swap requests, pager availability, inventory create/edit/remove workflows, document metadata, and HR leave requests currently use browser-session state because corresponding backend write endpoints are not implemented. Patient intake currently validates and previews input; it is not yet wired to the patient-create endpoint. Billing remains aggregate read-only; patient bill editing and payment posting are not implemented.
 
+## Deployment Verification
 
-## St. Hubert public dashboard snapshot
+After publishing the frontend and enabling the full API, verify:
+- the static site loads from both https://sthubertmc.com and https://www.sthubertmc.com;
+- GET /api/v1/health reports full API mode, a connected database, and read_only=false;
+- GET /api/v1/patients/directory?page=1&page_size=1 returns the expected synthetic patient directory response;
+- overview, visit, billing, workforce, and inventory GET endpoints return successful responses;
+- GET /api/v1/models/xgboost/status reports both models loaded before testing predictions;
+- prediction inputs use only non-identifying synthetic test features;
+- no secrets, real patient information, or private database exports are placed in the static build.
 
-The production frontend uses the public aggregate dashboard and a fictional-data
-demo for the patient and clinical modules. A reviewed operator export reads
-the St. Hubert schema over verified TLS and writes seven static JSON responses under
-a versioned directory on EC2. The public Nginx allowlist serves those responses
-directly. Other API routes retain the maintenance response.
+A successful static frontend deployment does not prove the backend, database, or model service is running. The backend activation steps above must be completed separately.
 
-The snapshot contains overall counts, eligible monthly trends, and rounded summary
-statistics. It suppresses small and dominant contributor groups. Patient and visit
-records, individual clinical outcomes, inventory history, and vendor payments stay
-outside the public release. Repository artifacts contain the export code and synthetic
-tests. Production JSON is generated separately on EC2.
+## Data Handling and Research Limitations
 
-The public login role picker demonstrates navigation. Patient Directory and Patient
-Record Detail use read-only fictional records bundled in the frontend. Clinical
-Risk shows research outputs from the project's XGBoost models for fixed fictional
-scenarios. It does not submit inputs to an inference API. To regenerate the examples
-after a model update, install `backend/requirements.txt` and run
-`python backend/generate_demo_predictions.py` from the repository root without
-database credentials. Review the generated `frontend/src/demoPredictions.json`
-before committing it.
-
-The scripts in deploy/public-dashboard expect the existing backend Python runtime,
-the private /etc/sthubertmc/mysql.json configuration, and /etc/sthubertmc/rds-ca.pem.
-Export into a fresh directory with export_snapshot.py, review the output, then run
-install_snapshot.py as root on EC2 for the first publication. The installer backs up
-the St. Hubert Nginx config and verifies both HTTPS hostnames. Keep this host change
-separate from the static frontend workflow and use the backed-up Nginx config to
-return the API to maintenance if required.
+Keep credentials, database config JSON, CA files, populated database dumps, and private exports out of the Git repository and static-site output. The XGBoost models remain research components. Their outputs are not approved for clinical decisions or operational alerts, and the 30-day subsequent-visit target is a proxy rather than confirmed readmission.
