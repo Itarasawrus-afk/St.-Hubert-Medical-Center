@@ -480,6 +480,7 @@ export function Inventory() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All categories");
   const [requested, setRequested] = useState([]);
+  const [requestMessage, setRequestMessage] = useState("");
   const rows = demoInventory.filter((item) =>
     (category === "All categories" || item.category === category) &&
     `${item.sku} ${item.item} ${item.location}`.toLowerCase().includes(query.toLowerCase())
@@ -499,10 +500,11 @@ export function Inventory() {
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search inventory..." /></label>
           <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option>All categories</option>{[...new Set(demoInventory.map((x) => x.category))].map((value) => <option key={value}>{value}</option>)}</select></label>
         </div>
+        {requestMessage && <p className="ops-inline-success"><Check size={15}/>{requestMessage}</p>}
         <div className="table-scroll"><table><thead><tr><th>Item / SKU</th><th>Category</th><th>Location</th><th>On hand</th><th>Reorder level</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows.map((item) => {
           const low = item.stock <= item.reorder;
           const sent = requested.includes(item.sku);
-          return <tr key={item.sku}><td><strong>{item.item}</strong><small>{item.sku}</small></td><td>{item.category}</td><td>{item.location}</td><td>{item.stock} {item.unit}</td><td>{item.reorder} {item.unit}</td><td><StatusTag tone={low ? "warning" : "success"}>{low ? "Low stock" : "In stock"}</StatusTag></td><td><button className="quiet-button" disabled={sent} onClick={() => setRequested((current) => [...current, item.sku])}>{sent ? <><Check size={14}/> Requested</> : "Request restock"}</button></td></tr>;
+          return <tr key={item.sku}><td><strong>{item.item}</strong><small>{item.sku}</small></td><td>{item.category}</td><td>{item.location}</td><td>{item.stock} {item.unit}</td><td>{item.reorder} {item.unit}</td><td><StatusTag tone={low ? "warning" : "success"}>{low ? "Low stock" : "In stock"}</StatusTag></td><td><button className="quiet-button" disabled={sent} onClick={() => { setRequested((current) => [...current, item.sku]); setRequestMessage(`${item.item} was added to the local restock request list. No purchase order was created.`); }}>{sent ? <><Check size={14}/> Requested</> : "Request restock"}</button></td></tr>;
         })}</tbody></table></div>
         {!rows.length && <EmptySearch />}
       </Panel>
