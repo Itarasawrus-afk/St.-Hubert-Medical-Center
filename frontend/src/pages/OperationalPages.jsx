@@ -155,7 +155,7 @@ export function Schedules({ role = "Administrator" }) {
         <MetricCard label="Pending Swap Requests" value={pendingCount} detail="Requests awaiting a decision" />
       </div>
 
-      <Panel title="Schedule Overview" subtitle="Assignments can be filtered by department and shift.">
+      <Panel title="Schedule Overview" subtitle="Filter assignments by department and shift.">
         <div className="ops-filter-row">
           <label>Department
             <select value={department} onChange={(event) => setDepartment(event.target.value)}>
