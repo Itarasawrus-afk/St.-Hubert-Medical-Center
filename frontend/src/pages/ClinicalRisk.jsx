@@ -318,7 +318,7 @@ export default function ClinicalRisk({ demo }) {
               <div className="metric-card">
                 <span className="metric-label">Predicted Length of Stay</span>
                 <div className="metric-value">
-                  {Number(losResult.prediction).toFixed(2)} days
+                  {Math.round(Number(losResult.prediction))} days
                 </div>
                 <p>Inference format: {losResult.inference_format}</p>
                 <p>Research only: {String(losResult.research_only)}</p>
