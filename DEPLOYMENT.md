@@ -71,7 +71,7 @@ That is acceptable only while the connected dataset is synthetic and contains no
 
 deploy/public-dashboard/export_snapshot.py and install_snapshot.py are retained as legacy aggregate-only tooling. They are not part of the full API release path. Do not run install_snapshot.py after activating full API mode; it reinstalls the aggregate allowlist and maintenance fallback.
 
-The exporter's normal database mode reads the database configured inside that script and produces aggregate-only JSON. Its --dry-run path generates small hard-coded synthetic aggregate examples; it does not export the complete synthetic patient dataset. Neither path replaces the full FastAPI/database connection described above.
+The exporter's normal database mode connects to the fixed RDS host and database named in export_snapshot.py and produces aggregate-only JSON with suppression rules. Its --dry-run path generates small hard-coded synthetic aggregate examples; it does not export the complete synthetic patient dataset. The repository's exporter does not independently establish the provenance of the RDS contents. Before full-mode activation, verify that STHUBERT_DB_CONFIG points to the synthetic database the project owner intends to publish. Neither snapshot-export path replaces the full FastAPI/database connection described above.
 
 ## Other Functional-Module Persistence
 
