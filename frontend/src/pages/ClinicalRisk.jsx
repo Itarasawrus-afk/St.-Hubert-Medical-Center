@@ -359,7 +359,7 @@ export default function ClinicalRisk({ demo }) {
       </Panel>
 
       {!demo && <div className="notice">
-        Historical evaluation metrics and live API inference demonstrations
+        Historical evaluation metrics and live API inference responses
         are different forms of evidence. Successful model loading and API
         responses establish technical integration, not predictive validity.
         No clinical deployment, automated alerts, or patient-level care
