@@ -64,7 +64,7 @@ def validate_backend_url(value: str) -> str:
 def full_api_location(indent: str, backend_url: str) -> str:
     lines = [
         f"{indent}location ^~ /api/v1/ {{",
-        f"{indent}    # {FULL_API_MARKER}",
+        f"{indent}    {FULL_API_MARKER}",
         f"{indent}    proxy_pass {backend_url};",
         f"{indent}    proxy_http_version 1.1;",
         f'{indent}    proxy_set_header Host $host;',
