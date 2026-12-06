@@ -545,11 +545,11 @@ export default function App() {
 
               {/* WORKFORCE & ADMINISTRATIVE MODULES */}
 
-              <Route path="/schedules" element={canAccess("/schedules") ? <Schedules /> : <Navigate to="/" replace />} />
+              <Route path="/schedules" element={canAccess("/schedules") ? <Schedules role={role} /> : <Navigate to="/" replace />} />
               <Route path="/documents" element={canAccess("/documents") ? <DocumentsPolicies /> : <Navigate to="/" replace />} />
               <Route path="/departments" element={canAccess("/departments") ? <DepartmentDirectory /> : <Navigate to="/" replace />} />
               <Route path="/formulary" element={canAccess("/formulary") ? <Formulary /> : <Navigate to="/" replace />} />
-              <Route path="/pager" element={canAccess("/pager") ? <PagerHub /> : <Navigate to="/" replace />} />
+              <Route path="/pager" element={canAccess("/pager") ? <PagerHub role={role} /> : <Navigate to="/" replace />} />
               <Route path="/workforce" element={canAccess("/workforce") ? <Workforce /> : <Navigate to="/" replace />} />
               <Route path="/inventory" element={canAccess("/inventory") ? <Inventory /> : <Navigate to="/" replace />} />
               <Route path="/hr" element={canAccess("/hr") ? <HrPayroll /> : <Navigate to="/" replace />} />
