@@ -43,14 +43,14 @@ function formatWeek(date) {
 export function getFlowRangeStart(range, referenceDate = new Date()) {
   const months = RANGE_MONTHS[range];
   if (months == null) return null;
-  if (range === "1year") {
-    return new Date(referenceDate.getFullYear(), 0, 1);
+  if (range === "weekly") {
+    const start = new Date(referenceDate);
+    start.setDate(start.getDate() - 83);
+    start.setHours(0, 0, 0, 0);
+    return start;
   }
   const start = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1);
   start.setMonth(start.getMonth() - months + 1);
-  if (range === "weekly") {
-    start.setDate(start.getDate() - 21);
-  }
   return start;
 }
 
