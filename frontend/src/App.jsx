@@ -166,7 +166,7 @@ const PAGE_TITLES = {
   "/workforce": "Workforce Management",
   "/inventory": "Inventory Management",
   "/hr": "HR & Payroll Self-Service",
-  "/project-info": "Project Information & Data Use",
+  "/project-info": "Project Information & Privacy Statement",
 };
 
 // ============================================================
@@ -573,7 +573,7 @@ export default function App() {
 
           <footer className="site-footer">
             <span>© {new Date().getFullYear()} St. Hubert Medical Center BI Project</span>
-            <Link to="/project-info">Project information & data use</Link>
+            <Link to="/project-info">Project Information & Privacy Statement</Link>
           </footer>
         </main>
 
