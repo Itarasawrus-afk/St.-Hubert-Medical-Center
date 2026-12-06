@@ -415,38 +415,141 @@ export function BedManagement() {
   );
 }
 export function DocumentsPolicies() {
+  const fileInput = useRef(null);
+  const [documents, setDocuments] = useSessionState("st-hubert-document-register", demoDocuments);
+  const [acknowledged, setAcknowledged] = useSessionState("st-hubert-document-acknowledgments", ["POL-002"]);
   const [query, setQuery] = useState("");
-  const [acknowledged, setAcknowledged] = useState(["POL-002"]);
   const [category, setCategory] = useState("All categories");
-  const rows = demoDocuments.filter((doc) =>
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const [uploadForm, setUploadForm] = useState({
+    title: "", category: "Clinical Operations", owner: "", audience: "All staff", required: false,
+  });
+
+  const rows = documents.filter((doc) =>
     (category === "All categories" || doc.category === category) &&
     `${doc.title} ${doc.owner} ${doc.category}`.toLowerCase().includes(query.toLowerCase())
   );
+
   function toggle(id) {
-    setAcknowledged((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+    setAcknowledged((current) => current.includes(id)
+      ? current.filter((value) => value !== id)
+      : [...current, id]
+    );
   }
+
+  function handleFileSelected(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setSelectedFile({
+      name: file.name,
+      size: file.size,
+      type: file.type || "Unknown file type",
+    });
+    setUploadForm((current) => ({ ...current, title: file.name.replace(/\.[^.]+$/, "") }));
+    setUploadOpen(true);
+    setMessage("");
+    event.target.value = "";
+  }
+
+  function saveDocumentDetails(event) {
+    event.preventDefault();
+    if (!selectedFile || !uploadForm.title.trim()) return;
+
+    const record = {
+      id: `DOC-${Date.now()}`,
+      title: uploadForm.title.trim(),
+      category: uploadForm.category,
+      owner: uploadForm.owner.trim() || "Not assigned",
+      updated: new Date().toISOString().slice(0, 10),
+      audience: uploadForm.audience,
+      required: uploadForm.required,
+      fileName: selectedFile.name,
+      fileSize: selectedFile.size,
+      fileType: selectedFile.type,
+      status: "File selected",
+    };
+    setDocuments((current) => [record, ...current]);
+    setMessage(`Document details for “${record.title}” were added to this browser session. The file itself was not transferred to a document server.`);
+    setSelectedFile(null);
+    setUploadOpen(false);
+    setUploadForm({ title: "", category: "Clinical Operations", owner: "", audience: "All staff", required: false });
+  }
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="GOVERNANCE · COMPLIANCE" title="Documents & policies" subtitle="Browse institutional procedures and track acknowledgment requirements in this demonstration library." />
+      <PageIntro
+        eyebrow="GOVERNANCE · COMPLIANCE"
+        title="Documents & Policies"
+        subtitle="Browse the policy register, record acknowledgments, and prepare document metadata."
+        action={<button type="button" className="primary-button" onClick={() => fileInput.current?.click()}><FileText size={15}/> Add Document</button>}
+      />
+      <input
+        ref={fileInput}
+        type="file"
+        className="visually-hidden-file-input"
+        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
+        onChange={handleFileSelected}
+      />
       <div className="metric-grid three">
-        <MetricCard label="Library documents" value={demoDocuments.length} detail="Sample policy records" />
-        <MetricCard label="Acknowledgments required" value={demoDocuments.filter((d) => d.required).length} detail="Selected personnel groups" />
-        <MetricCard label="Acknowledged in this session" value={acknowledged.length} detail="Browser-only demo state" />
+        <MetricCard label="Registered Documents" value={documents.length} detail="Items in the current register" />
+        <MetricCard label="Acknowledgments Required" value={documents.filter((doc) => doc.required).length} detail="Marked as required" />
+        <MetricCard label="Acknowledged" value={acknowledged.length} detail="Current browser session" />
       </div>
-      <Panel title="Policy library" subtitle="Search by title, owner, or category">
+      {message && <p className="ops-inline-success" role="status"><Check size={15}/>{message}</p>}
+
+      {uploadOpen && selectedFile && (
+        <div className="ops-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setUploadOpen(false); setSelectedFile(null); } }}>
+          <section className="ops-modal" role="dialog" aria-modal="true" aria-labelledby="document-upload-title">
+            <div className="ops-modal-heading">
+              <div><p className="eyebrow">DOCUMENT REGISTER</p><h2 id="document-upload-title">Document Details</h2></div>
+              <button type="button" className="quiet-button" onClick={() => { setUploadOpen(false); setSelectedFile(null); }}>Close</button>
+            </div>
+            <div className="ops-selected-file">
+              <FileText size={19}/>
+              <div><strong>{selectedFile.name}</strong><small>{selectedFile.type} · {(selectedFile.size / 1024).toFixed(1)} KB</small></div>
+            </div>
+            <form className="ops-form-grid" onSubmit={saveDocumentDetails}>
+              <label>Document Title<input required maxLength={140} value={uploadForm.title} onChange={(event) => setUploadForm((current) => ({ ...current, title: event.target.value }))}/></label>
+              <label>Category<select value={uploadForm.category} onChange={(event) => setUploadForm((current) => ({ ...current, category: event.target.value }))}><option>Clinical Operations</option><option>Emergency Procedures</option><option>Medication Safety</option><option>Patient Safety</option><option>Administration</option><option>Human Resources</option><option>Finance</option><option>Other</option></select></label>
+              <label>Document Owner<input maxLength={100} value={uploadForm.owner} onChange={(event) => setUploadForm((current) => ({ ...current, owner: event.target.value }))}/></label>
+              <label>Audience<input maxLength={120} value={uploadForm.audience} onChange={(event) => setUploadForm((current) => ({ ...current, audience: event.target.value }))}/></label>
+              <label className="ops-checkbox-label"><input type="checkbox" checked={uploadForm.required} onChange={(event) => setUploadForm((current) => ({ ...current, required: event.target.checked }))}/> Acknowledgment Required</label>
+              <div className="ops-form-full ops-form-actions">
+                <button type="submit" className="primary-button">Add To Register</button>
+                <button type="button" className="quiet-button" onClick={() => { setUploadOpen(false); setSelectedFile(null); }}>Cancel</button>
+              </div>
+            </form>
+            <p className="ops-modal-note">This adds file metadata to the current browser register. No file bytes are uploaded because a document-storage service is not connected.</p>
+          </section>
+        </div>
+      )}
+
+      <Panel title="Policy & Document Register" subtitle="Search by title, owner, or category.">
         <div className="ops-filter-row">
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search documents..." /></label>
-          <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option>All categories</option>{[...new Set(demoDocuments.map((d) => d.category))].map((value) => <option key={value}>{value}</option>)}</select></label>
+          <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option>All categories</option>{[...new Set(documents.map((doc) => doc.category))].map((value) => <option key={value}>{value}</option>)}</select></label>
         </div>
-        {rows.length ? <div className="table-scroll"><table><thead><tr><th>Document</th><th>Owner</th><th>Last updated</th><th>Audience</th><th>Requirement</th><th>My status</th></tr></thead><tbody>{rows.map((doc) => {
-          const done = acknowledged.includes(doc.id);
-          return <tr key={doc.id}><td><div className="ops-document-cell"><FileText size={17}/><strong>{doc.title}</strong></div><small>{doc.category}</small></td><td>{doc.owner}</td><td>{doc.updated}</td><td>{doc.audience}</td><td>{doc.required ? <StatusTag tone="warning">Required</StatusTag> : <StatusTag tone="neutral">Reference</StatusTag>}</td><td><button className={done ? "quiet-button ops-ack-done" : "quiet-button"} onClick={() => toggle(doc.id)}>{done ? <><Check size={14}/> Acknowledged</> : "Mark read"}</button></td></tr>;
-        })}</tbody></table></div> : <EmptySearch />}
+        {rows.length ? (
+          <div className="table-scroll"><table>
+            <thead><tr><th>Document</th><th>Owner</th><th>Last Updated</th><th>Audience</th><th>Requirement</th><th>Status</th></tr></thead>
+            <tbody>{rows.map((doc) => {
+              const done = acknowledged.includes(doc.id);
+              return <tr key={doc.id}>
+                <td><div className="ops-document-cell"><FileText size={17}/><div><strong>{doc.title}</strong><small>{doc.fileName || doc.category}</small></div></div></td>
+                <td>{doc.owner}</td><td>{doc.updated}</td><td>{doc.audience}</td>
+                <td>{doc.required ? <StatusTag tone="warning">Required</StatusTag> : <StatusTag tone="neutral">Reference</StatusTag>}</td>
+                <td>{doc.fileName ? <StatusTag tone="neutral">Metadata Added</StatusTag> : <button type="button" className={done ? "quiet-button ops-ack-done" : "quiet-button"} onClick={() => toggle(doc.id)}>{done ? "Acknowledged" : "Mark Read"}</button>}</td>
+              </tr>;
+            })}</tbody>
+          </table></div>
+        ) : <EmptySearch />}
       </Panel>
-      <div className="notice">Acknowledgment changes are held in browser memory for this session only. No actual policy files, employee compliance records, or legal acknowledgments are stored.</div>
     </div>
   );
 }
+
 
 export function DepartmentDirectory() {
   const [query, setQuery] = useState("");
@@ -516,50 +619,91 @@ export function Formulary() {
   );
 }
 
-export function PatientIntake() {
-  const [form, setForm] = useState({ firstName:"", lastName:"", birthDate:"", language:"English", emergencyContact:"", triage:"Routine", department:"Emergency" });
+export function PatientIntake({ publicAggregate = true }) {
+  const today = new Date();
+  const todayString = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+  const earliestBirth = new Date(today.getFullYear() - 100, today.getMonth(), today.getDate());
+  const earliestBirthString = `${earliestBirth.getFullYear()}-${String(earliestBirth.getMonth()+1).padStart(2,"0")}-${String(earliestBirth.getDate()).padStart(2,"0")}`;
+  const [form, setForm] = useState({
+    firstName: "", lastName: "", birthDate: "", language: "English",
+    emergencyContactName: "", emergencyContactNumber: "",
+    triage: "Routine", department: "Emergency",
+  });
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+
   function update(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
     setSubmitted(false);
+    setError("");
   }
+
   function submit(event) {
     event.preventDefault();
+    setError("");
+    if (form.birthDate < earliestBirthString || form.birthDate > todayString) {
+      setError("Date of birth must be within the last 100 years and cannot be in the future.");
+      return;
+    }
+    if (form.emergencyContactNumber && !/^[0-9+()\- ]{7,30}$/.test(form.emergencyContactNumber)) {
+      setError("Enter a valid emergency contact number using 7 to 30 digits or permitted phone characters.");
+      return;
+    }
+    if (form.emergencyContactName && !/^[\p{L} .'-]{2,100}$/u.test(form.emergencyContactName.trim())) {
+      setError("Enter a valid emergency contact name.");
+      return;
+    }
+    if (Boolean(form.emergencyContactName) !== Boolean(form.emergencyContactNumber)) {
+      setError("Enter both the emergency contact name and contact number, or leave both blank.");
+      return;
+    }
     setSubmitted(true);
   }
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="PATIENT SERVICES · REGISTRATION" title="Patient intake" subtitle="Explore a sample registration and initial admission workflow. Form submissions are not saved to the hospital database." />
+      <PageIntro eyebrow="PATIENT SERVICES · REGISTRATION" title="Patient Intake" subtitle="Capture the initial demographic and triage details for an intake review." />
       <div className="ops-two-column ops-intake-layout">
-        <Panel title="Registration details" subtitle="Fictional sample intake form">
+        <Panel title="Registration Details" subtitle="Complete the required fields.">
           <form className="ops-form-grid" onSubmit={submit}>
-            <label>First name<input name="firstName" required value={form.firstName} onChange={update} placeholder="Enter first name" /></label>
-            <label>Last name<input name="lastName" required value={form.lastName} onChange={update} placeholder="Enter last name" /></label>
-            <label>Date of birth<input name="birthDate" required type="date" value={form.birthDate} onChange={update} /></label>
-            <label>Preferred language<select name="language" value={form.language} onChange={update}><option>English</option><option>Filipino</option><option>Other</option></select></label>
-            <label className="ops-form-full">Emergency contact<input name="emergencyContact" value={form.emergencyContact} onChange={update} placeholder="Name and contact number" /></label>
-            <label>Triage priority<select name="triage" value={form.triage} onChange={update}><option>Routine</option><option>Urgent</option><option>Emergency</option></select></label>
-            <label>Initial department<select name="department" value={form.department} onChange={update}>{demoDepartments.slice(0,5).map((d) => <option key={d.id}>{d.name}</option>)}</select></label>
-            <div className="ops-form-full ops-form-actions"><button className="primary-button" type="submit"><Check size={15}/> Complete demo intake</button></div>
+            <label>First Name<input name="firstName" required maxLength={50} value={form.firstName} onChange={update}/></label>
+            <label>Last Name<input name="lastName" required maxLength={50} value={form.lastName} onChange={update}/></label>
+            <label>Date of Birth
+              <input name="birthDate" required type="date" min={earliestBirthString} max={todayString} value={form.birthDate} onChange={update}/>
+              <small className="ops-field-help">Birth date must be within the last 100 years.</small>
+            </label>
+            <label>Preferred Language<select name="language" value={form.language} onChange={update}><option>English</option><option>Filipino</option><option>Other</option></select></label>
+            <label>Emergency Contact Name
+              <input name="emergencyContactName" maxLength={100} pattern="[A-Za-zÀ-ž .'-]{2,100}" value={form.emergencyContactName} onChange={update}/>
+            </label>
+            <label>Emergency Contact Number
+              <input name="emergencyContactNumber" type="tel" minLength={7} maxLength={30} pattern="[0-9+()\- ]{7,30}" value={form.emergencyContactNumber} onChange={update}/>
+            </label>
+            <label>Triage Priority<select name="triage" value={form.triage} onChange={update}><option>Routine</option><option>Urgent</option><option>Emergency</option></select></label>
+            <label>Initial Department<select name="department" value={form.department} onChange={update}>{demoDepartments.slice(0,5).map((department) => <option key={department.id}>{department.name}</option>)}</select></label>
+            {error && <p className="error-message ops-form-full" role="alert">{error}</p>}
+            <div className="ops-form-full ops-form-actions"><button className="primary-button" type="submit"><Check size={15}/> Review Intake</button></div>
           </form>
-          {submitted && <p className="ops-inline-success"><Check size={15}/> Demo intake preview created for {form.firstName} {form.lastName}. This record exists only in this page session and has not been saved.</p>}
+          {submitted && <p className="ops-inline-success" role="status"><Check size={15}/> Intake details validated and ready for authorized registration review.</p>}
         </Panel>
         <div className="page-stack">
-          <Panel title="Admission summary" subtitle="Illustrative pre-assignment">
+          <Panel title="Intake Summary" subtitle="Review the information entered above.">
             <div className="ops-summary-list">
-              <div><span>Verification status</span><StatusTag tone="success">Demo verified</StatusTag></div>
-              <div><span>Admitting physician</span><strong>Dr. Elena Park</strong></div>
-              <div><span>Preliminary placement</span><strong>C-312 · Bed A</strong></div>
-              <div><span>Location</span><strong>East Pavilion · Cardiology</strong></div>
-              <div><span>Expected triage review</span><strong>Within 15 minutes</strong></div>
+              <div><span>Patient Name</span><strong>{[form.firstName, form.lastName].filter(Boolean).join(" ") || "Not Entered"}</strong></div>
+              <div><span>Date of Birth</span><strong>{form.birthDate || "Not Entered"}</strong></div>
+              <div><span>Triage Priority</span><strong>{form.triage}</strong></div>
+              <div><span>Initial Department</span><strong>{form.department}</strong></div>
+              <div><span>Emergency Contact</span><strong>{form.emergencyContactName || "Not Provided"}</strong></div>
+              <div><span>Contact Number</span><strong>{form.emergencyContactNumber || "Not Provided"}</strong></div>
             </div>
           </Panel>
-          <div className="ops-reference-callout"><ShieldCheck size={18}/><span>Do not enter real patient details. This public academic form is not connected to patient registration, identity verification, or bed assignment services.</span></div>
+          <div className="ops-reference-callout"><ShieldCheck size={18}/><span>Intake review does not create a patient or admission record. Patient registration and bed allocation require an authenticated backend workflow.</span></div>
         </div>
       </div>
     </div>
   );
 }
+
 
 export function PagerHub({ role = "Hospital Staff" }) {
   const [searchParams] = useSearchParams();
@@ -623,54 +767,74 @@ export function PagerHub({ role = "Hospital Staff" }) {
 
 
 export function HrPayroll() {
-  const [requests, setRequests] = useState(demoLeaveRequests);
+  const today = new Date();
+  const toDateString = (date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+  const minDate = toDateString(today);
+  const maxDateObject = new Date(today.getFullYear(), today.getMonth() + 6, today.getDate());
+  const maxDate = toDateString(maxDateObject);
+  const [requests, setRequests] = useSessionState("st-hubert-hr-leave-requests", demoLeaveRequests);
   const [leaveType, setLeaveType] = useState("Vacation leave");
   const [leaveDate, setLeaveDate] = useState("");
   const [leaveDays, setLeaveDays] = useState("1");
   const [message, setMessage] = useState("");
+
   function submit(event) {
     event.preventDefault();
-    setRequests((current) => [{ id:`LEAVE-${Date.now()}`, type:leaveType, dates:leaveDate, days:Number(leaveDays), status:"Pending manager review" }, ...current]);
-    setMessage("Demo leave request added to this page session. No HR system was updated.");
+    if (!leaveDate || leaveDate < minDate || leaveDate > maxDate) {
+      setMessage("Choose a requested date from today through the next six months.");
+      return;
+    }
+    setRequests((current) => [{
+      id: `LEAVE-${Date.now()}`,
+      type: leaveType,
+      dates: leaveDate,
+      days: Number(leaveDays),
+      status: "Pending manager review",
+    }, ...current]);
+    setMessage("Leave request added to the current browser session. It has not been sent to an HR system.");
     setLeaveDate("");
     setLeaveDays("1");
   }
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="HUMAN CAPITAL · EMPLOYEE SERVICES" title="HR & payroll self-service" subtitle="Review a sample employee leave balance, payroll calendar, and request workflow." />
+      <PageIntro eyebrow="HUMAN CAPITAL · EMPLOYEE SERVICES" title="HR & Payroll Self-Service" subtitle="Review employee leave balances, payroll information, and time-off request status." />
       <div className="metric-grid four">
-        <MetricCard label="Vacation balance" value="12.5 days" detail="Fictional employee profile" />
-        <MetricCard label="Sick leave balance" value="8 days" detail="Sample balance" />
-        <MetricCard label="Next pay period" value="Dec 1–15" detail="Illustrative calendar" />
-        <MetricCard label="Benefits enrollment" value="Open" detail="Sample enrollment window" />
+        <MetricCard label="Vacation Balance" value="12.5 days" detail="Leave balance displayed in the current employee view" />
+        <MetricCard label="Sick Leave Balance" value="8 days" detail="Leave balance displayed in the current employee view" />
+        <MetricCard label="Next Pay Period" value="Dec 1–15" detail="Payroll calendar period" />
+        <MetricCard label="Benefits Enrollment" value="Open" detail="Enrollment status" />
       </div>
       <div className="ops-two-column">
-        <Panel title="Submit time-off request" subtitle="Local demonstration workflow">
+        <Panel title="Submit Time-Off Request" subtitle="Choose a leave type, date, and duration.">
           <form className="ops-form-stack" onSubmit={submit}>
-            <label>Leave type<select value={leaveType} onChange={(event) => setLeaveType(event.target.value)}><option>Vacation leave</option><option>Sick leave</option><option>Personal leave</option></select></label>
-            <label>Requested date<input type="date" required value={leaveDate} onChange={(event) => setLeaveDate(event.target.value)} /></label>
-            <label>Number of days<input type="number" min="0.5" max="10" step="0.5" value={leaveDays} onChange={(event) => setLeaveDays(event.target.value)} /></label>
-            <button className="primary-button" type="submit">Submit demo request</button>
+            <label>Leave Type<select value={leaveType} onChange={(event) => setLeaveType(event.target.value)}><option>Vacation leave</option><option>Sick leave</option><option>Personal leave</option></select></label>
+            <label>Requested Date
+              <input type="date" required min={minDate} max={maxDate} value={leaveDate} onChange={(event) => setLeaveDate(event.target.value)}/>
+              <small className="ops-field-help">Requests may be submitted up to six months ahead.</small>
+            </label>
+            <label>Number of Days<input type="number" min="0.5" max="10" step="0.5" value={leaveDays} onChange={(event) => setLeaveDays(event.target.value)}/></label>
+            <button className="primary-button" type="submit">Submit Request</button>
           </form>
-          {message && <p className="ops-inline-success"><Check size={15}/>{message}</p>}
+          {message && <p className="ops-inline-success" role="status">{message}</p>}
         </Panel>
-        <Panel title="Payroll & benefits" subtitle="Sample employee self-service details">
+        <Panel title="Payroll & Benefits" subtitle="Employee payroll and enrollment details.">
           <div className="ops-summary-list">
-            <div><span>Pay schedule</span><strong>Twice monthly</strong></div>
-            <div><span>Next pay date</span><strong>December 15, 2026</strong></div>
-            <div><span>Benefits enrollment</span><StatusTag tone="success">Open</StatusTag></div>
-            <div><span>Medical plan</span><strong>Demo plan · Tier 1</strong></div>
-            <div><span>Retirement plan</span><strong>Enrollment available</strong></div>
+            <div><span>Pay Schedule</span><strong>Twice Monthly</strong></div>
+            <div><span>Next Pay Date</span><strong>December 15, 2026</strong></div>
+            <div><span>Benefits Enrollment</span><StatusTag tone="success">Open</StatusTag></div>
+            <div><span>Medical Plan</span><strong>Tier 1</strong></div>
+            <div><span>Retirement Plan</span><strong>Enrollment Available</strong></div>
           </div>
         </Panel>
       </div>
-      <Panel title="Leave request history" subtitle="Sample records, including requests added above">
-        <div className="table-scroll"><table><thead><tr><th>Request</th><th>Leave type</th><th>Dates</th><th>Days</th><th>Status</th></tr></thead><tbody>{requests.map((item) => <tr key={item.id}><td>{item.id}</td><td>{item.type}</td><td>{item.dates}</td><td>{item.days}</td><td><StatusTag tone={item.status === "Approved" ? "success" : "warning"}>{item.status}</StatusTag></td></tr>)}</tbody></table></div>
+      <Panel title="Leave Request History" subtitle="Requests entered in this session.">
+        <div className="table-scroll"><table><thead><tr><th>Request</th><th>Leave Type</th><th>Dates</th><th>Days</th><th>Status</th></tr></thead><tbody>{requests.map((item) => <tr key={item.id}><td>{item.id}</td><td>{item.type}</td><td>{item.dates}</td><td>{item.days}</td><td><StatusTag tone={item.status === "Approved" ? "success" : "warning"}>{item.status}</StatusTag></td></tr>)}</tbody></table></div>
       </Panel>
-      <div className="notice">This page does not contain actual employee payroll, benefits, or leave records. Form submissions are stored only in temporary page state.</div>
     </div>
   );
 }
+
 
 export function Workforce() {
   const departmentStaff = [...demoDepartments].sort((a,b) => b.staff - a.staff);
