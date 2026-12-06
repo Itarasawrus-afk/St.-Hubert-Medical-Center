@@ -78,7 +78,7 @@ def full_api_location(indent: str, backend_url: str) -> str:
         f'{indent}    add_header X-Content-Type-Options nosniff always;',
         f"{indent}}}",
     ]
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 def revise_config(config: str, backend_url: str) -> str:
