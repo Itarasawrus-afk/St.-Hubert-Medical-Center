@@ -297,10 +297,21 @@ export default function ClinicalRisk({ demo }) {
 
           <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap", marginTop: "16px" }}>
             <button type="submit" disabled={predicting || (!demo && !modelsLoaded)}>
-              {demo ? "Show research predictions" : predicting ? "Running predictions..." : "Run research predictions"}
+              {predicting
+                ? "Running Predictions..."
+                : demo && !featuresEdited
+                  ? "View Existing Results"
+                  : "Run Prediction"}
             </button>
+            {demo && featuresEdited && (
+              <span className="muted">
+                Edited inputs require the deployed inference service. New model predictions are not available through the current public release.
+              </span>
+            )}
             {!demo && !modelsLoaded && (
-              <span className="muted">{demo ? "Edited inputs require the live inference service. The public snapshot does not expose that service." : "Prediction is available when both models report loaded."}</span>
+              <span className="muted">
+                Prediction is available when both models report loaded.
+              </span>
             )}
           </div>
         </form>
