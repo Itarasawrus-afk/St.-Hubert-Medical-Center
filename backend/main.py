@@ -95,13 +95,13 @@ def health_check():
         if EMPTY_PREVIEW:
             if not preview_database_is_empty():
                 return JSONResponse(
-                {
-                    "database_status": "preview_paused",
-                    "publication_mode": "empty_preview",
-                    "read_only": True,
-                },
-                status_code=503,
-            )
+                    {
+                        "database_status": "preview_paused",
+                        "publication_mode": "empty_preview",
+                        "read_only": True,
+                    },
+                    status_code=503,
+                )
             return {
                 "database_status": "connected",
                 "publication_mode": "empty_preview",
@@ -122,7 +122,7 @@ def health_check():
             return JSONResponse(
                 {
                     "database_status": "unavailable",
-                    "publication_mode": "full_api",
+                    "publication_mode": "empty_preview",
                     "read_only": True,
                 },
                 status_code=503,
