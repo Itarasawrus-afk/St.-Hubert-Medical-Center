@@ -31,6 +31,8 @@ import {
   Wallet,
   Package,
   Briefcase,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import Dashboard from "./pages/Dashboard";
@@ -194,6 +196,7 @@ export default function App() {
   const [hasDemoAccess, setHasDemoAccess] = useState(hasDemoSession);
   const [role, setRole] = useState(getSavedDemoRole);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [apiStatus, setApiStatus] = useState(null);
   const checking = apiStatus === null;
   const publicAggregate = PUBLIC_AGGREGATE_BUILD || apiStatus?.publicAggregate === true;
@@ -298,13 +301,13 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
 
       {/* ==================================================
           SIDEBAR
       ================================================== */}
 
-      <aside className={`sidebar ${mobileMenuOpen ? "sidebar-open" : ""}`}>
+      <aside className={`sidebar ${mobileMenuOpen ? "sidebar-open" : ""} ${sidebarCollapsed ? "sidebar-is-collapsed" : ""}`}>
 
         {/* BRAND */}
 
@@ -341,6 +344,7 @@ export default function App() {
                     <NavLink
                       key={item.path}
                       to={item.path}
+                      title={sidebarCollapsed ? item.label : undefined}
                       end={item.path === "/"}
                       className={({ isActive }) =>
                         `nav-link ${isActive ? "active" : ""}`
@@ -392,6 +396,16 @@ export default function App() {
         <header className="topbar">
 
           <div className="topbar-heading">
+            <button
+              type="button"
+              className="sidebar-toggle"
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!sidebarCollapsed}
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            >
+              {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+            </button>
             <button
               type="button"
               className="mobile-menu-toggle"
