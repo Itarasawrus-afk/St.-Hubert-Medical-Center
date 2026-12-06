@@ -119,9 +119,9 @@ export function Schedules({ role = "Administrator" }) {
     (shift === "All shifts" || row.shift === shift)
   );
   const pendingCount = requests.filter((request) => request.status === "Pending").length;
-  const dayCount = rows.filter((row) => row.shift === "Day").length;
-  const nightCount = rows.filter((row) => row.shift === "Night").length;
   const scheduledStaff = new Set(rows.map((row) => row.staff)).size;
+  const acceptedCount = requests.filter((request) => request.status === "Accepted").length;
+  const rejectedCount = requests.filter((request) => request.status === "Rejected").length;
 
   function submitSwap(event) {
     event.preventDefault();
@@ -153,9 +153,9 @@ export function Schedules({ role = "Administrator" }) {
       />
       <div className="metric-grid four">
         <MetricCard label="Scheduled Staff" value={scheduledStaff} detail="Unique staff in the selected roster" />
-        <MetricCard label="Day-Shift Assignments" value={dayCount} detail="Filtered schedule assignments" />
-        <MetricCard label="Night-Shift Assignments" value={nightCount} detail="Filtered schedule assignments" />
-        <MetricCard label="Pending Swap Requests" value={pendingCount} detail="Requests awaiting a decision" />
+        <MetricCard label="Pending Swap Requests" value={pendingCount} detail="Awaiting a decision" />
+        <MetricCard label="Accepted Swap Requests" value={acceptedCount} detail="Approved by an authorized role" />
+        <MetricCard label="Rejected Swap Requests" value={rejectedCount} detail="Declined by an authorized role" />
       </div>
 
       <Panel title="Schedule Overview" subtitle="Filter assignments by department and shift.">
