@@ -440,8 +440,8 @@ export default function App() {
               type="button"
               className="logout-button"
               onClick={handleLogout}
-              aria-label="Log out of demonstration access"
-              title="End demonstration session"
+              aria-label="Log out of portal session"
+              title="End portal session"
             >
               <LogOut size={16} />
               <span>Log out</span>
