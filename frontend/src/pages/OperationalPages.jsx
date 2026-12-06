@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BookOpen,
@@ -10,7 +10,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Panel from "../components/Panel";
+import { ErrorState, Loading } from "../components/State";
 import MetricCard from "../components/MetricCard";
+import { api } from "../api";
 import {
   demoBeds,
   demoDepartments,
@@ -836,44 +838,98 @@ export function HrPayroll() {
 }
 
 
-export function Workforce() {
-  const departmentStaff = [...demoDepartments].sort((a,b) => b.staff - a.staff);
+export function Workforce({ publicAggregate = false }) {
+  const [summary, setSummary] = useState(null);
+  const [departments, setDepartments] = useState([]);
+  const [loading, setLoading] = useState(!publicAggregate);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (publicAggregate) {
+      setLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    Promise.all([
+      api.workforceSummary({ force: true }),
+      api.workforceDepartments({ force: true }),
+    ]).then(([summaryResponse, departmentResponse]) => {
+      if (!summaryResponse.success || !departmentResponse.success) {
+        throw new Error("Workforce information could not be retrieved.");
+      }
+      if (active) {
+        setSummary(summaryResponse.data || {});
+        setDepartments(departmentResponse.data || []);
+        setError("");
+      }
+    }).catch((requestError) => {
+      if (active) setError(requestError.message || "Unable to load workforce information.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+
+    return () => { active = false; };
+  }, [publicAggregate]);
+
+  if (publicAggregate) {
+    return (
+      <div className="page-stack ops-page">
+        <PageIntro eyebrow="HUMAN CAPITAL · ANALYTICS" title="Workforce Management" subtitle="Workforce reporting and department distribution." />
+        <div className="ops-reference-callout">
+          <ShieldCheck size={18}/>
+          <span>Workforce records are not included in the public aggregate release. The private Workforce API must be available before live department figures can be displayed.</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) return <Loading />;
+  if (error) return <ErrorState message={error} />;
+
+  const currency = (value) => Number(value || 0).toLocaleString("en-PH", { maximumFractionDigits: 0 });
+  const totalStaff = Number(summary?.total_department_staff_members ?? 0);
+  const staffRecords = Number(summary?.total_staff_records ?? 0);
+  const departmentsCount = Number(summary?.total_departments ?? departments.length);
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="HUMAN CAPITAL · ANALYTICS" title="Workforce management" subtitle="Monitor illustrative staffing levels, department distribution, shift coverage, and workforce assignments." />
+      <PageIntro eyebrow="HUMAN CAPITAL · ANALYTICS" title="Workforce Management" subtitle="Monitor department structure, staffing totals, and reported payroll aggregates." />
       <div className="metric-grid four">
-        <MetricCard label="Staff directory entries" value="163" detail="Fictional demonstration total" />
-        <MetricCard label="Departments" value={demoDepartments.length} detail="Sample organizational units" />
-        <MetricCard label="Day / night coverage" value="26 / 22" detail="Sample shift roster" />
-        <MetricCard label="On-call personnel" value={demoStaff.filter((x) => x.status === "On call").length} detail="From demo roster" />
+        <MetricCard label="Distinct Staff Members" value={formatCount(totalStaff)} detail="Summed departmental headcount" />
+        <MetricCard label="Staff Records" value={formatCount(staffRecords)} detail="Records represented in workforce views" />
+        <MetricCard label="Departments" value={formatCount(departmentsCount)} detail="Departments in the workforce summary" />
+        <MetricCard label="Recorded Monthly Salary" value={currency(summary?.total_recorded_monthly_salary)} detail="Database-reported monthly salary aggregate" />
       </div>
-      <div className="ops-two-column">
-        <Panel title="Department staffing distribution" subtitle="Illustrative headcount by department">
-          <div className="ops-bars">
-            {departmentStaff.map((item) => <div className="ops-bar-row" key={item.id}>
-              <div className="ops-bar-heading"><strong>{item.name}</strong><span>{item.staff} staff</span></div>
-              <div className="ops-bar-track"><span style={{width:`${item.staff / 32 * 100}%`}} /></div>
-            </div>)}
+      <Panel title="Department Staffing Distribution" subtitle="Department-level counts returned by the workforce endpoint.">
+        {departments.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th>Department</th><th>Location</th><th>Distinct Staff Members</th><th>Staff Records</th><th>Recorded Monthly Salary</th></tr></thead>
+              <tbody>{departments.map((item) => (
+                <tr key={item.DEP_ID}>
+                  <td><strong>{item.DEP_NAME}</strong></td>
+                  <td>{item.DEP_LOC || "—"}</td>
+                  <td>{formatCount(item.distinct_staff_members)}</td>
+                  <td>{formatCount(item.staff_records)}</td>
+                  <td>{currency(item.sum_recorded_monthly_salary)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
           </div>
-        </Panel>
-        <Panel title="Workforce indicators" subtitle="Sample management view">
-          <div className="ops-summary-list">
-            <div><span>Scheduled in current sample</span><strong>48 staff</strong></div>
-            <div><span>Day shift</span><strong>26 staff</strong></div>
-            <div><span>Night shift</span><strong>22 staff</strong></div>
-            <div><span>On-call coverage</span><strong>4 staff</strong></div>
-            <div><span>Pending shift swaps</span><StatusTag tone="warning">2 requests</StatusTag></div>
-          </div>
-        </Panel>
+        ) : <EmptySearch label="The workforce endpoint returned no department records." />}
+      </Panel>
+      <Panel title="Workforce Metric Definitions" subtitle="Definitions for the figures supplied by the current database view.">
+        <div className="ops-summary-list">
+          <div><span>Distinct Staff Members</span><strong>Count of distinct staff members per department, summed across departments.</strong></div>
+          <div><span>Staff Records</span><strong>Number of workforce records represented in the reporting view.</strong></div>
+          <div><span>Monthly Salary Aggregate</span><strong>Sum of recorded monthly salaries as returned by the workforce view.</strong></div>
+        </div>
+      </Panel>
+      <div className="ops-reference-callout">
+        <ShieldCheck size={18}/>
+        <span>The available workforce API provides department-level aggregates, not an employee directory, schedules, leave balances, or payroll transaction access.</span>
       </div>
-      <Panel title="Department directory" subtitle="Department hierarchy and staffing totals">
-        <div className="table-scroll"><table><thead><tr><th>Department</th><th>Department lead</th><th>Location</th><th>Staff count</th><th>Roster</th></tr></thead><tbody>{departmentStaff.map((item) => <tr key={item.id}><td><strong>{item.name}</strong></td><td>{item.head}</td><td>{item.location}</td><td>{item.staff}</td><td><Link to="/schedules">View shifts</Link></td></tr>)}</tbody></table></div>
-      </Panel>
-
-      <Panel title="Staff directory" subtitle="Sample personnel roster · fictional names and assignments">
-        <div className="table-scroll"><table><thead><tr><th>Staff member</th><th>Role</th><th>Department</th><th>Shift</th><th>Availability</th></tr></thead><tbody>{demoStaff.map((person) => <tr key={person.id}><td><strong>{person.name}</strong><small>{person.id}</small></td><td>{person.title}</td><td>{person.department}</td><td><StatusTag tone={person.shift === "Night" ? "night" : "day"}>{person.shift}</StatusTag></td><td><StatusTag tone={person.status === "On call" ? "success" : "neutral"}>{person.status}</StatusTag></td></tr>)}</tbody></table></div>
-      </Panel>
-      <div className="ops-quick-links"><Link to="/schedules"><CalendarDays size={15}/> Shift schedules</Link><Link to="/pager"><Phone size={15}/> On-call pager hub</Link><Link to="/hr"><Users size={15}/> HR self-service</Link></div>
     </div>
   );
 }
