@@ -5,13 +5,20 @@ const API_BASE =
 
 export async function checkApiReadiness(signal) {
   const response = await fetch(`${API_BASE}/health`, { signal });
-  if (!response.ok) return { ready: false, readOnly: true };
+  if (!response.ok) {
+    return { ready: false, readOnly: true, publicAggregate: false };
+  }
+
   const status = await response.json();
-  const publicAggregate = status.publication_mode === "public_aggregate";
+  const fullApiAvailable =
+    status.publication_mode === "full_api" &&
+    status.database_status === "connected" &&
+    status.read_only !== true;
+
   return {
-    ready: publicAggregate || status.database_status === "connected",
-    readOnly: publicAggregate || status.read_only === true,
-    publicAggregate,
+    ready: fullApiAvailable,
+    readOnly: !fullApiAvailable,
+    publicAggregate: false,
   };
 }
 
