@@ -715,45 +715,215 @@ export function Workforce() {
 }
 
 export function Inventory() {
+  const [items, setItems] = useSessionState("st-hubert-inventory-register", demoInventory);
+  const [movements, setMovements] = useSessionState("st-hubert-inventory-movements", demoInventoryMovements);
+  const [vendors] = useSessionState("st-hubert-vendor-directory", demoVendors);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All categories");
-  const [requested, setRequested] = useState([]);
-  const [requestMessage, setRequestMessage] = useState("");
-  const rows = demoInventory.filter((item) =>
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingSku, setEditingSku] = useState(null);
+  const [message, setMessage] = useState("");
+  const [form, setForm] = useState({
+    sku: "", item: "", category: "Clinical supplies", location: "", unit: "units", stock: "0", reorder: "0",
+  });
+  const rows = items.filter((item) =>
     (category === "All categories" || item.category === category) &&
     `${item.sku} ${item.item} ${item.location}`.toLowerCase().includes(query.toLowerCase())
   );
-  const lowStock = demoInventory.filter((item) => item.stock <= item.reorder);
+  const lowStock = items.filter((item) => Number(item.stock) <= Number(item.reorder));
+  const totalReceived = movements.filter((item) => item.movement === "Received").reduce((sum, item) => sum + Math.abs(Number(item.quantity) || 0), 0);
+  const totalIssued = movements.filter((item) => item.movement === "Issued").reduce((sum, item) => sum + Math.abs(Number(item.quantity) || 0), 0);
+  const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; })();
+
+  function resetForm() {
+    setForm({ sku: "", item: "", category: "Clinical supplies", location: "", unit: "units", stock: "0", reorder: "0" });
+    setEditingSku(null);
+    setFormOpen(false);
+  }
+
+  function startEdit(item) {
+    setEditingSku(item.sku);
+    setForm({
+      sku: item.sku,
+      item: item.item,
+      category: item.category,
+      location: item.location,
+      unit: item.unit,
+      stock: String(item.stock),
+      reorder: String(item.reorder),
+    });
+    setFormOpen(true);
+    setMessage("");
+  }
+
+  function addMovement(item, movement, quantity) {
+    setMovements((current) => [{
+      date: today,
+      sku: item.sku,
+      item: item.item,
+      movement,
+      quantity,
+      location: item.location,
+    }, ...current]);
+  }
+
+  function saveItem(event) {
+    event.preventDefault();
+    setMessage("");
+    const next = {
+      sku: form.sku.trim().toUpperCase(),
+      item: form.item.trim(),
+      category: form.category,
+      location: form.location.trim(),
+      unit: form.unit.trim() || "units",
+      stock: Number(form.stock),
+      reorder: Number(form.reorder),
+      received: 0,
+      issued: 0,
+    };
+    if (!next.sku || !next.item || !next.location || next.stock < 0 || next.reorder < 0) return;
+
+    if (editingSku) {
+      const previous = items.find((item) => item.sku === editingSku);
+      if (next.sku !== editingSku && items.some((item) => item.sku === next.sku)) {
+        setMessage("That SKU is already in use.");
+        return;
+      }
+      setItems((current) => current.map((item) => item.sku === editingSku ? next : item));
+      const delta = next.stock - Number(previous?.stock || 0);
+      addMovement(next, delta === 0 ? "Updated" : "Adjustment", delta);
+      setMessage(`${next.item} was updated in the current inventory register.`);
+    } else {
+      if (items.some((item) => item.sku === next.sku)) {
+        setMessage("That SKU is already in use.");
+        return;
+      }
+      setItems((current) => [next, ...current]);
+      addMovement(next, "Added", next.stock);
+      setMessage(`${next.item} was added to the current inventory register.`);
+    }
+    resetForm();
+  }
+
+  function removeItem(item) {
+    if (!window.confirm(`Remove ${item.item} (${item.sku}) from the inventory register?`)) return;
+    setItems((current) => current.filter((entry) => entry.sku !== item.sku));
+    addMovement(item, "Removed", -Number(item.stock || 0));
+    setMessage(`${item.item} was removed from the current inventory register.`);
+  }
+
+  function receiveOne(item) {
+    const next = { ...item, stock: Number(item.stock || 0) + 1 };
+    setItems((current) => current.map((entry) => entry.sku === item.sku ? next : entry));
+    addMovement(next, "Received", 1);
+    setMessage(`1 ${item.unit} recorded as received for ${item.item}.`);
+  }
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="LOGISTICS · SUPPLY CHAIN" title="Inventory management" subtitle="Review sample medical supplies, equipment availability, replenishment signals, and inventory movements." />
+      <PageIntro
+        eyebrow="LOGISTICS · SUPPLY CHAIN"
+        title="Inventory Management"
+        subtitle="Review supply levels, equipment records, stock changes, and supplier information."
+        action={<button className="primary-button" type="button" onClick={() => { resetForm(); setFormOpen(true); }}>Add Inventory Item</button>}
+      />
       <div className="metric-grid four">
-        <MetricCard label="Tracked items" value={demoInventory.length} detail="Fictional stock records" />
-        <MetricCard label="Low-stock alerts" value={lowStock.length} detail="At or below reorder level" />
-        <MetricCard label="Received today" value="60" detail="Sample units" />
-        <MetricCard label="Issued today" value="44" detail="Sample units" />
+        <MetricCard label="Tracked Items" value={items.length} detail="Items in the current register" />
+        <MetricCard label="Low-Stock Alerts" value={lowStock.length} detail="At or below reorder level" />
+        <MetricCard label="Quantity Received" value={formatCount(totalReceived)} detail="Units recorded in movements" />
+        <MetricCard label="Quantity Issued" value={formatCount(totalIssued)} detail="Units recorded in movements" />
       </div>
-      <Panel title="Stock overview" subtitle="Filter by item, SKU, category, or storage location">
+      {message && <p className="ops-inline-success" role="status"><Check size={15}/>{message}</p>}
+
+      {formOpen && (
+        <Panel title={editingSku ? "Edit Inventory Item" : "Add Inventory Item"} subtitle="Complete the item details and stock levels.">
+          <form className="ops-form-grid" onSubmit={saveItem}>
+            <label>SKU
+              <input required maxLength={40} value={form.sku} onChange={(event) => setForm((current) => ({ ...current, sku: event.target.value }))} />
+            </label>
+            <label>Item Name
+              <input required maxLength={100} value={form.item} onChange={(event) => setForm((current) => ({ ...current, item: event.target.value }))} />
+            </label>
+            <label>Category
+              <select value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))}>
+                <option>PPE</option><option>Clinical supplies</option><option>Environmental services</option><option>Patient intake</option><option>Equipment</option>
+              </select>
+            </label>
+            <label>Storage Location
+              <input required maxLength={80} value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} />
+            </label>
+            <label>Unit
+              <input required maxLength={20} value={form.unit} onChange={(event) => setForm((current) => ({ ...current, unit: event.target.value }))} />
+            </label>
+            <label>Quantity On Hand
+              <input required type="number" min="0" step="1" value={form.stock} onChange={(event) => setForm((current) => ({ ...current, stock: event.target.value }))} />
+            </label>
+            <label>Reorder Level
+              <input required type="number" min="0" step="1" value={form.reorder} onChange={(event) => setForm((current) => ({ ...current, reorder: event.target.value }))} />
+            </label>
+            <div className="ops-form-full ops-form-actions">
+              <button className="primary-button" type="submit">{editingSku ? "Save Changes" : "Add Item"}</button>
+              <button className="quiet-button" type="button" onClick={resetForm}>Cancel</button>
+            </div>
+          </form>
+        </Panel>
+      )}
+
+      <Panel title="Stock Overview" subtitle="Filter by item, SKU, category, or storage location.">
         <div className="ops-filter-row">
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search inventory..." /></label>
-          <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option>All categories</option>{[...new Set(demoInventory.map((x) => x.category))].map((value) => <option key={value}>{value}</option>)}</select></label>
+          <label>Category
+            <select value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option>All categories</option>{[...new Set(items.map((item) => item.category))].map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>
         </div>
-        {requestMessage && <p className="ops-inline-success"><Check size={15}/>{requestMessage}</p>}
-        <div className="table-scroll"><table><thead><tr><th>Item / SKU</th><th>Category</th><th>Location</th><th>On hand</th><th>Reorder level</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows.map((item) => {
-          const low = item.stock <= item.reorder;
-          const sent = requested.includes(item.sku);
-          return <tr key={item.sku}><td><strong>{item.item}</strong><small>{item.sku}</small></td><td>{item.category}</td><td>{item.location}</td><td>{item.stock} {item.unit}</td><td>{item.reorder} {item.unit}</td><td><StatusTag tone={low ? "warning" : "success"}>{low ? "Low stock" : "In stock"}</StatusTag></td><td><button className="quiet-button" disabled={sent} onClick={() => { setRequested((current) => [...current, item.sku]); setRequestMessage(`${item.item} was added to the local restock request list. No purchase order was created.`); }}>{sent ? <><Check size={14}/> Requested</> : "Request restock"}</button></td></tr>;
-        })}</tbody></table></div>
-        {!rows.length && <EmptySearch />}
-      </Panel>
-      <Panel title="Recent inventory movements" subtitle="Sample receipts and issues">
-        <div className="table-scroll"><table><thead><tr><th>Date</th><th>Item</th><th>SKU</th><th>Movement</th><th>Quantity</th><th>Location</th></tr></thead><tbody>{demoInventoryMovements.map((movement,index) => <tr key={index}><td>{movement.date}</td><td>{movement.item}</td><td>{movement.sku}</td><td><StatusTag tone={movement.movement === "Received" ? "success" : "neutral"}>{movement.movement}</StatusTag></td><td>{movement.quantity}</td><td>{movement.location}</td></tr>)}</tbody></table></div>
+        {rows.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th>Item Name / SKU</th><th>Category</th><th>Location</th><th>On Hand</th><th>Reorder Level</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>{rows.map((item) => {
+                const low = Number(item.stock) <= Number(item.reorder);
+                return (
+                  <tr key={item.sku}>
+                    <td><div className="ops-inventory-name"><strong>{item.item}</strong><small>{item.sku}</small></div></td>
+                    <td>{item.category}</td><td>{item.location}</td><td>{item.stock} {item.unit}</td><td>{item.reorder} {item.unit}</td>
+                    <td><StatusTag tone={low ? "warning" : "success"}>{low ? "Low Stock" : "In Stock"}</StatusTag></td>
+                    <td><div className="ops-row-actions">
+                      <button type="button" className="quiet-button" onClick={() => receiveOne(item)}>Receive +1</button>
+                      <button type="button" className="quiet-button" onClick={() => startEdit(item)}>Edit</button>
+                      <button type="button" className="quiet-button ops-delete-button" onClick={() => removeItem(item)}>Remove</button>
+                    </div></td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+          </div>
+        ) : <EmptySearch />}
       </Panel>
 
-      <Panel title="Supplier & vendor directory" subtitle="Sample approved suppliers and review states">
-        <div className="table-scroll"><table><thead><tr><th>Vendor</th><th>Category</th><th>Contact</th><th>Last delivery</th><th>Status</th></tr></thead><tbody>{demoVendors.map((vendor) => <tr key={vendor.id}><td><strong>{vendor.name}</strong><small>{vendor.id}</small></td><td>{vendor.category}</td><td>{vendor.contact}</td><td>{vendor.lastDelivery}</td><td><StatusTag tone={vendor.status === "Approved" ? "success" : "warning"}>{vendor.status}</StatusTag></td></tr>)}</tbody></table></div>
+      <Panel title="Recent Inventory Movements" subtitle="Every create, edit, receipt, and removal is listed here.">
+        <div className="table-scroll">
+          <table>
+            <thead><tr><th>Date</th><th>Item Name / SKU</th><th>Movement</th><th>Quantity Change</th><th>Location</th></tr></thead>
+            <tbody>{movements.map((movement, index) => (
+              <tr key={`${movement.date}-${movement.sku}-${index}`}>
+                <td>{movement.date}</td>
+                <td><div className="ops-inventory-name"><strong>{movement.item}</strong><small>{movement.sku}</small></div></td>
+                <td><StatusTag tone={movement.movement === "Received" || movement.movement === "Added" ? "success" : "neutral"}>{movement.movement}</StatusTag></td>
+                <td>{movement.quantity > 0 ? "+" : ""}{movement.quantity}</td>
+                <td>{movement.location}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
       </Panel>
-      <div className="notice">Stock quantities, SKUs, locations, vendors, and movements are fictional. Restock actions change only the local demonstration view and do not create purchase orders or update a warehouse system.</div>
+
+      <Panel title="Supplier & Vendor Directory" subtitle="Supplier contact and review information.">
+        <div className="table-scroll"><table><thead><tr><th>Vendor</th><th>Category</th><th>Contact</th><th>Last Delivery</th><th>Status</th></tr></thead><tbody>{vendors.map((vendor) => <tr key={vendor.id}><td><strong>{vendor.name}</strong><small>{vendor.id}</small></td><td>{vendor.category}</td><td>{vendor.contact}</td><td>{vendor.lastDelivery}</td><td><StatusTag tone={vendor.status === "Approved" ? "success" : "warning"}>{vendor.status}</StatusTag></td></tr>)}</tbody></table></div>
+      </Panel>
     </div>
   );
 }
+
+
