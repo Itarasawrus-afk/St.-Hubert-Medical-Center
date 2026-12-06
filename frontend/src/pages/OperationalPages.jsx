@@ -24,6 +24,51 @@ import {
   demoStaff,
 } from "../demoOperations";
 
+
+function useSessionState(key, initialValue) {
+  const [value, setValue] = useState(() => {
+    try {
+      const stored = window.sessionStorage.getItem(key);
+      return stored ? JSON.parse(stored) : initialValue;
+    } catch {
+      return initialValue;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // The current view remains usable when browser storage is unavailable.
+    }
+  }, [key, value]);
+
+  return [value, setValue];
+}
+
+const initialSwapRequests = [
+  {
+    id: "SWAP-001",
+    requester: "Ari Bennett",
+    requestedWith: "Omar Reed",
+    department: "Cardiology",
+    shift: "Night",
+    date: "2026-12-06",
+    reason: "Personal schedule conflict",
+    status: "Pending",
+  },
+  {
+    id: "SWAP-002",
+    requester: "Sam Rivera",
+    requestedWith: "Nia Santos",
+    department: "Internal Medicine",
+    shift: "Day",
+    date: "2026-12-07",
+    reason: "Coverage adjustment",
+    status: "Pending",
+  },
+];
+
 function PageIntro({ eyebrow, title, subtitle, action }) {
   return (
     <div className="page-header ops-page-header">
@@ -50,41 +95,65 @@ function formatCount(value) {
   return Number(value || 0).toLocaleString("en-US");
 }
 
-export function Schedules() {
-  const [department, setDepartment] = useState("All departments");
+export function Schedules({ role = "Administrator" }) {
+  const [searchParams] = useSearchParams();
+  const [department, setDepartment] = useState(searchParams.get("department") || "All departments");
   const [shift, setShift] = useState("All shifts");
+  const [shifts] = useSessionState("st-hubert-schedule-assignments", demoShifts);
+  const [requests, setRequests] = useSessionState("st-hubert-shift-swap-requests", initialSwapRequests);
   const [swapOpen, setSwapOpen] = useState(false);
-  const [swapSent, setSwapSent] = useState(false);
-  const [swapReason, setSwapReason] = useState("");
-
-  const rows = demoShifts.filter((row) =>
+  const [swapForm, setSwapForm] = useState({
+    requester: demoStaff[0]?.name || "",
+    requestedWith: demoStaff[1]?.name || "",
+    department: "Cardiology",
+    shift: "Day",
+    date: "",
+    reason: "",
+  });
+  const canReviewRequests = role === "Administrator" || role === "Management";
+  const rows = shifts.filter((row) =>
     (department === "All departments" || row.department === department) &&
     (shift === "All shifts" || row.shift === shift)
   );
+  const pendingCount = requests.filter((request) => request.status === "Pending").length;
+  const dayCount = rows.filter((row) => row.shift === "Day").length;
+  const nightCount = rows.filter((row) => row.shift === "Night").length;
+  const scheduledStaff = new Set(rows.map((row) => row.staff)).size;
 
   function submitSwap(event) {
     event.preventDefault();
-    setSwapSent(true);
+    if (swapForm.requester === swapForm.requestedWith) return;
+    setRequests((current) => [{
+      id: `SWAP-${Date.now()}`,
+      ...swapForm,
+      status: "Pending",
+    }, ...current]);
     setSwapOpen(false);
-    setSwapReason("");
+    setSwapForm((current) => ({ ...current, date: "", reason: "" }));
+  }
+
+  function updateRequestStatus(id, status) {
+    if (!canReviewRequests) return;
+    setRequests((current) => current.map((request) =>
+      request.id === id ? { ...request, status } : request
+    ));
   }
 
   return (
     <div className="page-stack ops-page">
       <PageIntro
         eyebrow="HUMAN CAPITAL · STAFFING"
-        title="Physician & shift schedules"
-        subtitle="Review day and night coverage, department assignments, and shift-swap requests."
-        action={<button className="primary-button" onClick={() => { setSwapOpen((value) => !value); setSwapSent(false); }}><CalendarDays size={15} /> Request shift swap</button>}
+        title="Physician & Shift Schedules"
+        subtitle="Review department coverage, shift assignments, and shift-swap requests."
       />
       <div className="metric-grid four">
-        <MetricCard label="Scheduled staff" value="48" detail="Across 8 departments" />
-        <MetricCard label="Day-shift coverage" value="26" detail="Illustrative roster" />
-        <MetricCard label="Night-shift coverage" value="22" detail="Illustrative roster" />
-        <MetricCard label="Pending swaps" value="2" detail="Demo requests" />
+        <MetricCard label="Scheduled Staff" value={scheduledStaff} detail="Unique staff in the selected roster" />
+        <MetricCard label="Day-Shift Assignments" value={dayCount} detail="Filtered schedule assignments" />
+        <MetricCard label="Night-Shift Assignments" value={nightCount} detail="Filtered schedule assignments" />
+        <MetricCard label="Pending Swap Requests" value={pendingCount} detail="Requests awaiting a decision" />
       </div>
 
-      <Panel title="Schedule overview" subtitle="Sample assignments for December 5–6, 2026">
+      <Panel title="Schedule Overview" subtitle="Assignments can be filtered by department and shift.">
         <div className="ops-filter-row">
           <label>Department
             <select value={department} onChange={(event) => setDepartment(event.target.value)}>
@@ -97,12 +166,12 @@ export function Schedules() {
               <option>All shifts</option><option>Day</option><option>Night</option>
             </select>
           </label>
-          <span className="ops-result-count">{rows.length} sample assignments</span>
+          <span className="ops-result-count">{rows.length} schedule assignments</span>
         </div>
         {rows.length ? (
           <div className="table-scroll">
             <table>
-              <thead><tr><th>Date</th><th>Staff member</th><th>Role</th><th>Department</th><th>Hours</th><th>Shift</th><th>Status</th></tr></thead>
+              <thead><tr><th>Date</th><th>Staff Member</th><th>Role</th><th>Department</th><th>Hours</th><th>Shift</th><th>Status</th></tr></thead>
               <tbody>{rows.map((row) => (
                 <tr key={row.id}>
                   <td>{row.date}</td><td><strong>{row.staff}</strong></td><td>{row.role}</td><td>{row.department}</td>
@@ -114,110 +183,237 @@ export function Schedules() {
         ) : <EmptySearch />}
       </Panel>
 
-      <div className="ops-two-column">
-        <Panel title="On call today" subtitle="Illustrative physician coverage">
-          <div className="ops-list">
-            {demoStaff.filter((person) => person.status === "On call").slice(0, 4).map((person) => (
-              <div className="ops-list-item" key={person.id}>
-                <span className="ops-avatar">{person.name.split(" ").map((v) => v[0]).join("")}</span>
-                <div className="ops-list-main"><strong>{person.name}</strong><small>{person.title} · {person.department}</small></div>
-                <div className="ops-contact"><strong>{person.pager}</strong><small>Pager</small></div>
-              </div>
-            ))}
+      <Panel title="Shift Swap Requests" subtitle="Submit a request or review pending requests when your role allows it.">
+        <div className="ops-panel-action-row">
+          <button className="primary-button" type="button" onClick={() => setSwapOpen((open) => !open)}>
+            {swapOpen ? "Close Request Form" : "Request Shift Swap"}
+          </button>
+        </div>
+        {swapOpen && (
+          <form className="ops-form-grid ops-shift-swap-form" onSubmit={submitSwap}>
+            <label>Requesting Staff Member
+              <select value={swapForm.requester} onChange={(event) => setSwapForm((current) => ({ ...current, requester: event.target.value }))}>
+                {demoStaff.map((person) => <option key={person.id} value={person.name}>{person.name}</option>)}
+              </select>
+            </label>
+            <label>Swap With
+              <select value={swapForm.requestedWith} onChange={(event) => setSwapForm((current) => ({ ...current, requestedWith: event.target.value }))}>
+                {demoStaff.filter((person) => person.name !== swapForm.requester).map((person) => <option key={person.id} value={person.name}>{person.name}</option>)}
+              </select>
+            </label>
+            <label>Department
+              <select value={swapForm.department} onChange={(event) => setSwapForm((current) => ({ ...current, department: event.target.value }))}>
+                {demoDepartments.map((item) => <option key={item.id}>{item.name}</option>)}
+              </select>
+            </label>
+            <label>Shift
+              <select value={swapForm.shift} onChange={(event) => setSwapForm((current) => ({ ...current, shift: event.target.value }))}>
+                <option>Day</option><option>Night</option>
+              </select>
+            </label>
+            <label>Requested Date
+              <input type="date" min={new Date().toISOString().slice(0,10)} required value={swapForm.date} onChange={(event) => setSwapForm((current) => ({ ...current, date: event.target.value }))} />
+            </label>
+            <label>Reason
+              <input maxLength={180} required value={swapForm.reason} onChange={(event) => setSwapForm((current) => ({ ...current, reason: event.target.value }))} />
+            </label>
+            <div className="ops-form-full ops-form-actions">
+              <button className="primary-button" type="submit" disabled={swapForm.requester === swapForm.requestedWith}>Submit Request</button>
+              <button className="quiet-button" type="button" onClick={() => setSwapOpen(false)}>Cancel</button>
+            </div>
+          </form>
+        )}
+        {requests.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th>Requesting Staff</th><th>Swap With</th><th>Department</th><th>Shift</th><th>Date</th><th>Reason</th><th>Status</th></tr></thead>
+              <tbody>{requests.map((request) => (
+                <tr key={request.id}>
+                  <td><strong>{request.requester}</strong></td><td>{request.requestedWith}</td><td>{request.department}</td><td>{request.shift}</td><td>{request.date}</td><td>{request.reason}</td>
+                  <td>
+                    {canReviewRequests && request.status === "Pending" ? (
+                      <select aria-label={`Update request status for ${request.requester}`} value={request.status} onChange={(event) => updateRequestStatus(request.id, event.target.value)}>
+                        <option>Pending</option><option>Accepted</option><option>Rejected</option>
+                      </select>
+                    ) : <StatusTag tone={request.status === "Accepted" ? "success" : request.status === "Rejected" ? "danger" : "warning"}>{request.status}</StatusTag>}
+                  </td>
+                </tr>
+              ))}</tbody>
+            </table>
           </div>
-        </Panel>
-        <Panel title="Shift swap requests" subtitle="Local demonstration workflow">
-          <div className="ops-list">
-            <div className="ops-list-item"><span className="ops-icon-box"><CalendarDays size={17} /></span><div className="ops-list-main"><strong>Ari Bennett</strong><small>Night shift · Cardiology · Dec 6</small></div><StatusTag tone="warning">Pending</StatusTag></div>
-            <div className="ops-list-item"><span className="ops-icon-box"><CalendarDays size={17} /></span><div className="ops-list-main"><strong>Sam Rivera</strong><small>Day shift · Internal Medicine · Dec 7</small></div><StatusTag tone="warning">Pending</StatusTag></div>
-          </div>
-          {swapSent && <p className="ops-inline-success"><Check size={15} /> Demo shift-swap request recorded locally. No roster was changed.</p>}
-          {swapOpen && (
-            <form className="ops-inline-form" onSubmit={submitSwap}>
-              <label>Reason for request<textarea required value={swapReason} onChange={(event) => setSwapReason(event.target.value)} placeholder="Enter a short reason..." /></label>
-              <div className="ops-form-actions"><button type="button" className="quiet-button" onClick={() => setSwapOpen(false)}>Cancel</button><button className="primary-button" type="submit">Submit demo request</button></div>
-            </form>
-          )}
-        </Panel>
-      </div>
+        ) : <EmptySearch label="There are no shift-swap requests." />}
+      </Panel>
     </div>
   );
 }
-
 export function BedManagement() {
+  const [beds, setBeds] = useSessionState("st-hubert-bed-register", demoBeds);
   const [unit, setUnit] = useState("All units");
-  const beds = demoBeds.filter((bed) => unit === "All units" || bed.unit === unit);
-  const occupied = beds.filter((bed) => bed.status === "Occupied").length;
-  const ready = beds.filter((bed) => bed.status === "Ready").length;
-  const cleaning = beds.filter((bed) => bed.status === "Cleaning").length;
-  const reserved = beds.filter((bed) => bed.status === "Reserved").length;
-  const funnel = [
-    { label:"Admission decision", value:18, time:"Average wait 24 min" },
-    { label:"Bed assigned", value:13, time:"Average wait 41 min" },
-    { label:"EVS sanitation", value:9, time:"Average turnaround 83 min" },
-    { label:"Inpatient transfer", value:7, time:"Average transfer 28 min" },
-  ];
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [message, setMessage] = useState("");
+  const [form, setForm] = useState({
+    unit: demoBeds[0]?.unit || "",
+    room: "",
+    bed: "A",
+    patient: "",
+    status: "Ready",
+    note: "",
+  });
+
+  const rows = beds.filter((bed) => unit === "All units" || bed.unit === unit);
+  const occupied = rows.filter((bed) => bed.status === "Occupied").length;
+  const ready = rows.filter((bed) => bed.status === "Ready").length;
+  const cleaning = rows.filter((bed) => bed.status === "Cleaning").length;
+  const reserved = rows.filter((bed) => bed.status === "Reserved").length;
+  const unitOptions = [...new Set([...beds.map((bed) => bed.unit), ...demoDepartments.map((item) => `${item.name} · ${item.id}`)])];
+  const unitSummary = [...new Set(beds.map((bed) => bed.unit))].map((name) => ({
+    name,
+    occupied: beds.filter((bed) => bed.unit === name && bed.status === "Occupied").length,
+    ready: beds.filter((bed) => bed.unit === name && bed.status === "Ready").length,
+    cleaning: beds.filter((bed) => bed.unit === name && bed.status === "Cleaning").length,
+    reserved: beds.filter((bed) => bed.unit === name && bed.status === "Reserved").length,
+  }));
+
+  function resetForm() {
+    setForm({ unit: demoBeds[0]?.unit || "", room: "", bed: "A", patient: "", status: "Ready", note: "" });
+    setEditingId(null);
+    setFormOpen(false);
+  }
+
+  function startEdit(bed) {
+    setEditingId(bed.id);
+    setForm({
+      unit: bed.unit,
+      room: bed.room,
+      bed: bed.bed,
+      patient: bed.patient || "",
+      status: bed.status,
+      note: bed.note || "",
+    });
+    setMessage("");
+    setFormOpen(true);
+  }
+
+  function saveBed(event) {
+    event.preventDefault();
+    setMessage("");
+    const room = form.room.trim();
+    const bedLabel = form.bed.trim();
+    if (!room || !bedLabel) return;
+    if (editingId) {
+      setBeds((current) => current.map((item) =>
+        item.id === editingId ? { ...item, ...form, room, bed: bedLabel } : item
+      ));
+      setMessage("Bed details updated for this working session.");
+    } else {
+      const id = `BED-${Date.now()}`;
+      setBeds((current) => [{ id, ...form, room, bed: bedLabel }, ...current]);
+      setMessage("Bed added to the current bed register.");
+    }
+    resetForm();
+  }
+
+  function removeBed(bed) {
+    if (!window.confirm(`Remove ${bed.room} · Bed ${bed.bed} from this register?`)) return;
+    setBeds((current) => current.filter((item) => item.id !== bed.id));
+    setMessage("Bed removed from the current bed register.");
+  }
+
+  function changeBedStatus(bed, status) {
+    setBeds((current) => current.map((item) =>
+      item.id === bed.id ? { ...item, status } : item
+    ));
+    setMessage(`${bed.room} · Bed ${bed.bed} status updated to ${status}.`);
+  }
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="OPERATIONS · CAPACITY" title="Patient flow & bed management" subtitle="View a sample bed-state grid, admission placement funnel, and environmental-services turnaround signals." />
+      <PageIntro
+        eyebrow="OPERATIONS · CAPACITY"
+        title="Bed Management"
+        subtitle="Maintain room assignments and monitor current bed-status distribution."
+        action={<button className="primary-button" type="button" onClick={() => { setEditingId(null); setForm({ unit: demoBeds[0]?.unit || "", room: "", bed: "A", patient: "", status: "Ready", note: "" }); setFormOpen((open) => !open); }}>{formOpen ? "Close Form" : "Add Bed"}</button>}
+      />
       <div className="metric-grid four">
-        <MetricCard label="Occupied beds" value={occupied} detail="Of displayed sample beds" />
-        <MetricCard label="Ready for placement" value={ready} detail="Sanitized and available" />
-        <MetricCard label="EVS cleaning" value={cleaning} detail="Awaiting turnover" />
-        <MetricCard label="Reserved" value={reserved} detail="Illustrative predicted placement" />
+        <MetricCard label="Occupied Beds" value={occupied} detail="Beds currently marked occupied" />
+        <MetricCard label="Ready For Placement" value={ready} detail="Beds marked ready" />
+        <MetricCard label="Cleaning" value={cleaning} detail="Beds awaiting cleaning" />
+        <MetricCard label="Reserved" value={reserved} detail="Beds held for placement" />
       </div>
-      <Panel title="Dynamic bed-state grid" subtitle="Select a unit to inspect individual room and bed status">
+      {message && <p className="ops-inline-success" role="status"><Check size={15}/>{message}</p>}
+
+      {formOpen && (
+        <Panel title={editingId ? "Edit Bed Details" : "Add Bed"} subtitle="Update the bed register fields below.">
+          <form className="ops-form-grid" onSubmit={saveBed}>
+            <label>Clinical Unit
+              <select value={form.unit} onChange={(event) => setForm((current) => ({ ...current, unit: event.target.value }))}>
+                {unitOptions.map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label>Room Number<input required maxLength={20} value={form.room} onChange={(event) => setForm((current) => ({ ...current, room: event.target.value }))}/></label>
+            <label>Bed Identifier<input required maxLength={10} value={form.bed} onChange={(event) => setForm((current) => ({ ...current, bed: event.target.value }))}/></label>
+            <label>Assigned Patient / Placement<input maxLength={80} value={form.patient} onChange={(event) => setForm((current) => ({ ...current, patient: event.target.value }))}/></label>
+            <label>Status
+              <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))}>
+                <option>Occupied</option><option>Ready</option><option>Cleaning</option><option>Reserved</option>
+              </select>
+            </label>
+            <label>Notes<input maxLength={160} value={form.note} onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}/></label>
+            <div className="ops-form-full ops-form-actions">
+              <button className="primary-button" type="submit">{editingId ? "Save Changes" : "Add Bed"}</button>
+              <button className="quiet-button" type="button" onClick={resetForm}>Cancel</button>
+            </div>
+          </form>
+        </Panel>
+      )}
+
+      <Panel title="Bed Register" subtitle="Select a unit, edit a bed, or update its status.">
         <div className="ops-filter-row">
-          <label>Clinical unit
+          <label>Clinical Unit
             <select value={unit} onChange={(event) => setUnit(event.target.value)}>
               <option>All units</option>
-              {[...new Set(demoBeds.map((bed) => bed.unit))].map((value) => <option key={value}>{value}</option>)}
+              {unitOptions.map((value) => <option key={value}>{value}</option>)}
             </select>
           </label>
-          <span className="ops-result-count">{beds.length} sample beds shown</span>
+          <span className="ops-result-count">{rows.length} beds</span>
         </div>
         <div className="ops-bed-legend">
           {["Occupied","Ready","Cleaning","Reserved"].map((status) => <span key={status}><i className={`bed-dot bed-dot-${status.toLowerCase()}`} />{status}</span>)}
         </div>
         <div className="ops-bed-grid">
-          {beds.map((bed) => (
+          {rows.map((bed) => (
             <article className={`ops-bed-card bed-card-${bed.status.toLowerCase()}`} key={bed.id}>
               <div className="ops-bed-top"><strong>{bed.room} · Bed {bed.bed}</strong><StatusTag>{bed.status}</StatusTag></div>
-              <span className="ops-bed-patient">{bed.patient || (bed.status === "Cleaning" ? "EVS turnover" : bed.status === "Reserved" ? "Placement reserved" : "Available")}</span>
+              <span className="ops-bed-patient">{bed.patient || (bed.status === "Cleaning" ? "Cleaning In Progress" : bed.status === "Reserved" ? "Placement Reserved" : "Available")}</span>
               <small>{bed.note}</small>
               <small className="ops-muted">{bed.unit}</small>
+              <div className="ops-bed-actions">
+                <label className="ops-bed-status-control">Status
+                  <select value={bed.status} onChange={(event) => changeBedStatus(bed, event.target.value)}>
+                    <option>Occupied</option><option>Ready</option><option>Cleaning</option><option>Reserved</option>
+                  </select>
+                </label>
+                <button className="quiet-button" type="button" onClick={() => startEdit(bed)}>Edit</button>
+                <button className="quiet-button ops-delete-button" type="button" onClick={() => removeBed(bed)}>Remove</button>
+              </div>
             </article>
           ))}
         </div>
+        {!rows.length && <EmptySearch label="No beds match the selected unit." />}
       </Panel>
-      <div className="ops-two-column">
-        <Panel title="ED boarding & placement funnel" subtitle="Illustrative volume at each workflow stage">
-          <div className="ops-funnel">
-            {funnel.map((item, index) => (
-              <div className="ops-funnel-row" key={item.label}>
-                <div className="ops-funnel-label"><strong>{item.label}</strong><b>{item.value}</b></div>
-                <div className="ops-funnel-track"><span style={{width:`${item.value / 18 * 100}%`}} /></div>
-                <small>{item.time}</small>
-              </div>
-            ))}
-          </div>
-        </Panel>
-        <Panel title="EVS turnaround & discharge delay" subtitle="Sample average delay by unit">
-          <div className="ops-bars">
-            {[["Internal Medicine",83,76],["Cardiology",58,54],["Surgery",49,41],["Pediatrics",35,28]].map(([label, evs, delay]) => (
-              <div className="ops-bar-row" key={label}>
-                <div className="ops-bar-heading"><strong>{label}</strong><span>{evs} min EVS · {delay} min delay</span></div>
-                <div className="ops-bar-track"><span style={{width:`${evs / 100 * 100}%`}} /></div>
-              </div>
-            ))}
-          </div>
-        </Panel>
-      </div>
-      <div className="notice">All bed assignments, patient names, counts, and durations on this page are fictional examples. They do not represent live occupancy or actual patient placement.</div>
+
+      <Panel title="Unit Bed Distribution" subtitle="Status counts are recalculated from the current bed register.">
+        <div className="table-scroll">
+          <table>
+            <thead><tr><th>Unit</th><th>Occupied</th><th>Ready</th><th>Cleaning</th><th>Reserved</th><th>Total Beds</th></tr></thead>
+            <tbody>{unitSummary.map((item) => <tr key={item.name}><td><strong>{item.name}</strong></td><td>{item.occupied}</td><td>{item.ready}</td><td>{item.cleaning}</td><td>{item.reserved}</td><td>{item.occupied + item.ready + item.cleaning + item.reserved}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </Panel>
     </div>
   );
 }
-
 export function DocumentsPolicies() {
   const [query, setQuery] = useState("");
   const [acknowledged, setAcknowledged] = useState(["POL-002"]);
