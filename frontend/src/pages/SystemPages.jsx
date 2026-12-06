@@ -66,28 +66,26 @@ export function ProjectInfo() {
         </div>
         <ul>
           <li>
-            The public website is configured to publish a limited set of
-            aggregated reporting responses. Patient-level API routes and
-            operational write endpoints are not exposed by the current public
-            deployment.
+            The application is configured for the full FastAPI data service,
+            not the aggregate-only snapshot. Patient directory and patient
+            record pages request data from the configured MySQL database.
           </li>
           <li>
-            The public Patient Directory currently uses a small set of
-            non-identifying reference profiles packaged with the frontend;
-            it is not the complete hospital patient directory. Full patient
-            records require a separately approved, authenticated backend
-            deployment and an authorized data-access process.
+            The project owner identifies the intended source dataset as
+            synthetic. The backend connection must remain pointed at that
+            approved synthetic database. Do not point this public site at live
+            hospital records or data containing real patient information.
           </li>
           <li>
-            Workforce, inventory, bed, schedule, on-call, policy, formulary,
-            and employee-service views may include locally maintained
-            reference information where the corresponding live data service
-            is not connected.
+            The configured API returns all records allowed by its endpoint
+            filters and pagination. This includes patient-level rows, rather
+            than the small reference list used in the old aggregate build.
           </li>
           <li>
-            Do not interpret aggregate counts, reference profiles, or
-            locally maintained entries as live hospital census, staffing,
-            stock, bed occupancy, payroll, or patient-care information.
+            Workforce, bed, schedule, pager, inventory, policy, formulary,
+            and employee-service screens may still use browser-session
+            records where a corresponding backend write/read service has not
+            been implemented.
           </li>
         </ul>
       </section>
@@ -99,31 +97,30 @@ export function ProjectInfo() {
         </div>
         <ul>
           <li>
-            The role selector provides front-end role-specific navigation. It is not an authenticated user
-            identity and does not enforce authorization at the API or
-            database layer.
+            Patient directory, patient record detail, and the existing
+            patient create/update API use the configured MySQL database when
+            the full API is healthy. Those database changes persist.
           </li>
           <li>
-            Bed-register edits, shift-swap requests, pager availability
-            changes, inventory edits and movements, document metadata,
-            acknowledgments, and leave-request entries currently update
-            browser-session state only. They are not written to the hospital
-            database or sent to an operational system.
+            Bed-register edits, shift-swap requests, pager availability,
+            inventory create/edit/remove, document metadata, acknowledgments,
+            and leave requests currently use browser-session state. They are
+            not saved to a hospital database or operational system.
           </li>
           <li>
-            The document picker records file metadata in the current browser
-            session. File contents are not transferred to a document
+            The document picker records file metadata in the browser
+            session. It does not upload the selected file bytes to a document
             management server.
           </li>
           <li>
-            Patient intake currently validates and previews the supplied
-            details. It does not create a patient record, admission, or bed
-            assignment in the current public deployment.
+            Patient intake currently validates and previews details. It is
+            not yet connected to patient creation, admission, or bed
+            assignment.
           </li>
           <li>
-            The available billing API returns aggregate summaries and trends.
-            Patient-level bill lookup, bill adjustment, and payment collection
-            are not connected.
+            Billing BI currently reads aggregate summaries and trends.
+            Patient-level bill lookup, bill adjustment, and payment posting
+            are not implemented.
           </li>
         </ul>
       </section>
@@ -150,11 +147,11 @@ export function ProjectInfo() {
           <h2>5. Privacy Statement</h2>
         </div>
         <p>
-          This publicly accessible academic portal is not an approved
-          environment for protected health information or confidential
-          hospital records. Do not enter real patient names, dates of birth,
-          contact details, medical record numbers, credentials, payroll
-          information, or other confidential personal information.
+          This publicly accessible portal is intended to use synthetic
+          project records only. Do not connect it to a live hospital database
+          or enter real patient names, dates of birth, contact details,
+          medical record numbers, credentials, payroll information, or other
+          confidential personal information.
         </p>
         <p>
           Some interactive entries are held in browser session storage to
@@ -164,12 +161,14 @@ export function ProjectInfo() {
           retention process.
         </p>
         <p>
-          The role picker does not verify a person's identity. Do not use
-          it as a substitute for institutional account provisioning,
-          authentication, authorization, or approval to access hospital data.
-          A production deployment would require approved identity management,
-          server-side access controls, secure API configuration, audit
-          logging, and institutional privacy/security review.
+          The role picker does not verify a person's identity and does not
+          enforce permissions at the API or database layer. In full API mode,
+          anyone who can reach the public API may be able to read or modify
+          the configured synthetic dataset. Do not use this configuration
+          with real hospital information. Any future live-hospital deployment
+          requires server-side identity management, authorization, audit
+          logging, secure network controls, and institutional privacy/security
+          approval.
         </p>
       </section>
 
