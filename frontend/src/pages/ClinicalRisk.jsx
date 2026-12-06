@@ -33,31 +33,35 @@ export default function ClinicalRisk({ demo }) {
   const [predictionError, setPredictionError] = useState("");
   const [predicting, setPredicting] = useState(false);
   const [selectedCaseId, setSelectedCaseId] = useState(demoPredictions[0].id);
+  const [featuresEdited, setFeaturesEdited] = useState(false);
   const demoCase = demoPredictions.find(({ id }) => id === selectedCaseId);
-  const shownFeatures = demo ? demoCase.features : features;
+  const shownFeatures = features;
 
   useEffect(() => {
-    if (demo) return;
-
     let active = true;
 
-    api.patientSummary()
-      .then((response) => {
-        if (!response.success) {
-          throw new Error("Unable to retrieve patient summary.");
-        }
-        if (active) setSummary(response.data);
-      })
-      .catch((err) => {
-        if (active) setError(err.message || "Unable to load clinical risk data.");
-      });
+    if (!demo) {
+      api.patientSummary()
+        .then((response) => {
+          if (!response.success) {
+            throw new Error("Unable to retrieve patient summary.");
+          }
+          if (active) setSummary(response.data);
+        })
+        .catch((err) => {
+          if (active) setError(err.message || "Unable to load clinical risk data.");
+        });
+    }
 
     api.xgboostStatus({ force: true })
       .then((response) => {
-        if (active) setModelStatus(response);
+        if (active) {
+          setModelStatus(response);
+          setStatusError("");
+        }
       })
       .catch((err) => {
-        if (active) setStatusError(err.message || "Unable to retrieve XGBoost model status.");
+        if (active) setStatusError(err.message || "Prediction service is unavailable.");
       });
 
     return () => {
@@ -68,14 +72,18 @@ export default function ClinicalRisk({ demo }) {
   function updateFeature(event) {
     const { name, value } = event.target;
     setFeatures((current) => ({ ...current, [name]: value }));
+    setFeaturesEdited(true);
+    setLosResult(null);
+    setSubsequentResult(null);
   }
 
   async function runPredictions(event) {
     event.preventDefault();
     setPredictionError("");
-    if (demo) {
+    if (demo && !featuresEdited) {
       setLosResult(demoCase.los);
       setSubsequentResult(demoCase.subsequentVisit);
+      setPredictionError("");
       return;
     }
     setLosResult(null);
@@ -116,19 +124,11 @@ export default function ClinicalRisk({ demo }) {
       <div className="page-title-row">
         <div>
           <p className="eyebrow">PREDICTIVE ANALYTICS</p>
-          <h1>Clinical risk & prediction</h1>
+          <h1>Clinical Risk & Prediction</h1>
           <p className="page-subtitle">
-            Historical subsequent-visit patterns, length-of-stay
-            modeling, and research-only predictive model demonstrations.
+            Explore length-of-stay estimates and 30-day subsequent-visit patterns from the project models.
           </p>
         </div>
-      </div>
-
-      <div className="notice warning">
-        Research and demonstration only. These model outputs are not
-        validated for clinical use, patient-level risk decisions, or
-        operational alerts. The 30-day outcome is a subsequent-visit
-        proxy, not confirmed hospital readmission.
       </div>
 
       {!demo && <div className="metric-grid three">
@@ -155,8 +155,8 @@ export default function ClinicalRisk({ demo }) {
       </div>}
 
       <Panel
-        title={demo ? "Portable XGBoost models" : "Portable XGBoost model status"}
-        subtitle={demo ? "Outputs computed from fictional visit inputs" : "Native UBJSON inference pipelines verified on Windows"}
+        title="XGBoost Model Status"
+        subtitle="Availability of the deployed inference service"
       >
         {demo ? (
           <div className="notice">
@@ -190,29 +190,30 @@ export default function ClinicalRisk({ demo }) {
           <div>
             <strong>Subsequent-visit XGBoost classification</strong>
             <p>
-              The previously reported XGBoost ROC-AUC was 0.5023 and
-              average precision was 0.1170. The experimental threshold
-              is retained and is not a clinical decision threshold.
+              The probability represents the model's estimated likelihood of a subsequent visit within 30 days, not a confirmed readmission.
             </p>
           </div>
         </div>
       </Panel>
 
       <Panel
-        title="Research prediction demonstration"
-        subtitle={demo
-          ? "Choose a fictional visit to view the project’s model outputs."
-          : "Enter synthetic or otherwise appropriately authorized test features; do not enter patient identifiers."}
+        title="Prediction Inputs"
+        subtitle="Enter test features to request a model prediction."
       >
-        {demo && (
+          {demo && (
           <label className="filter-field">
-            <span>Fictional visit scenario</span>
+            <span>Reference Scenario</span>
             <select
               value={selectedCaseId}
               onChange={(event) => {
-                setSelectedCaseId(event.target.value);
+                const nextId = event.target.value;
+                const nextCase = demoPredictions.find(({ id }) => id === nextId);
+                setSelectedCaseId(nextId);
+                setFeatures(nextCase?.features || INITIAL_FEATURES);
+                setFeaturesEdited(false);
                 setLosResult(null);
                 setSubsequentResult(null);
+                setPredictionError("");
               }}
             >
               {demoPredictions.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
@@ -220,7 +221,7 @@ export default function ClinicalRisk({ demo }) {
           </label>
         )}
         <form onSubmit={runPredictions}>
-          <fieldset className="filter-grid" disabled={demo} style={{ border: 0, padding: 0, margin: 0 }}>
+          <fieldset className="filter-grid" style={{ border: 0, padding: 0, margin: 0 }}>
             <label className="filter-field">
               <span>Age at visit</span>
               <input
@@ -299,7 +300,7 @@ export default function ClinicalRisk({ demo }) {
               {demo ? "Show research predictions" : predicting ? "Running predictions..." : "Run research predictions"}
             </button>
             {!demo && !modelsLoaded && (
-              <span className="muted">Prediction is disabled until both models report loaded.</span>
+              <span className="muted">{demo ? "Edited inputs require the live inference service. The public snapshot does not expose that service." : "Prediction is available when both models report loaded."}</span>
             )}
           </div>
         </form>
@@ -311,10 +312,11 @@ export default function ClinicalRisk({ demo }) {
         )}
 
         {(losResult || subsequentResult) && (
+          <>
           <div className="metric-grid two" style={{ marginTop: "20px" }}>
             {losResult && (
               <div className="metric-card">
-                <span className="metric-label">XGBoost predicted LOS</span>
+                <span className="metric-label">Predicted Length of Stay</span>
                 <div className="metric-value">
                   {Number(losResult.prediction).toFixed(2)} days
                 </div>
@@ -324,7 +326,7 @@ export default function ClinicalRisk({ demo }) {
             )}
             {subsequentResult && (
               <div className="metric-card">
-                <span className="metric-label">30-day subsequent-visit proxy probability</span>
+                <span className="metric-label">30-Day Subsequent-Visit Probability</span>
                 <div className="metric-value">
                   {(Number(subsequentResult.positive_class_probability) * 100).toFixed(2)}%
                 </div>
@@ -344,6 +346,15 @@ export default function ClinicalRisk({ demo }) {
               </div>
             )}
           </div>
+          <div className="prediction-explanations">
+            {losResult && (
+              <p><strong>Predicted Length of Stay:</strong> the model's estimated duration from admission to discharge, expressed in days.</p>
+            )}
+            {subsequentResult && (
+              <p><strong>30-Day Subsequent-Visit Probability:</strong> the model's estimated probability that another visit occurs within 30 days. This is a subsequent-visit proxy, not a confirmed readmission.</p>
+            )}
+          </div>
+          </>
         )}
       </Panel>
 
