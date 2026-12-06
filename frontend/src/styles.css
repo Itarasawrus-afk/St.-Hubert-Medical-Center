@@ -3265,3 +3265,117 @@ table {
 .ops-bar-track span {
   background: #4f8667;
 }
+
+
+/* Desktop sidebar collapse / expand */
+
+.sidebar-toggle {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e0e9e3;
+  border-radius: 8px;
+  background: #f7faf8;
+  color: #315b45;
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: #edf4ef;
+  border-color: #c9dccf;
+}
+
+.sidebar-toggle:focus-visible,
+.mobile-menu-toggle:focus-visible {
+  outline: 2px solid #4e8063;
+  outline-offset: 2px;
+}
+
+.app-shell.sidebar-collapsed .sidebar {
+  width: 76px;
+  padding-right: 10px;
+  padding-left: 10px;
+}
+
+.app-shell.sidebar-collapsed .main-area {
+  margin-left: 76px;
+  width: calc(100% - 76px);
+}
+
+.app-shell.sidebar-collapsed .brand {
+  justify-content: center;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.app-shell.sidebar-collapsed .brand > div:last-child,
+.app-shell.sidebar-collapsed .side-caption,
+.app-shell.sidebar-collapsed .sidebar-nav-heading,
+.app-shell.sidebar-collapsed .sidebar-bottom {
+  display: none;
+}
+
+.app-shell.sidebar-collapsed .sidebar nav {
+  overflow: visible;
+}
+
+.app-shell.sidebar-collapsed .sidebar-nav-section {
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.app-shell.sidebar-collapsed .nav-link {
+  min-height: 42px;
+  justify-content: center;
+  gap: 0;
+  padding: 10px 7px;
+}
+
+.app-shell.sidebar-collapsed .nav-link span {
+  display: none;
+}
+
+.app-shell.sidebar-collapsed .nav-link svg {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 700px) {
+  .sidebar-toggle {
+    display: none;
+  }
+
+  .app-shell.sidebar-collapsed .sidebar {
+    width: min(86vw, 320px);
+    padding: 22px 15px;
+  }
+
+  .app-shell.sidebar-collapsed .main-area {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .app-shell.sidebar-collapsed .brand {
+    justify-content: flex-start;
+  }
+
+  .app-shell.sidebar-collapsed .brand > div:last-child,
+  .app-shell.sidebar-collapsed .side-caption,
+  .app-shell.sidebar-collapsed .sidebar-nav-heading,
+  .app-shell.sidebar-collapsed .sidebar-bottom,
+  .app-shell.sidebar-collapsed .nav-link span {
+    display: initial;
+  }
+
+  .app-shell.sidebar-collapsed .sidebar-nav-heading {
+    display: block;
+  }
+
+  .app-shell.sidebar-collapsed .nav-link {
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 10px 11px;
+  }
+}
