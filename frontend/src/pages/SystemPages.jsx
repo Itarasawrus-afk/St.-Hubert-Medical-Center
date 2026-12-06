@@ -134,7 +134,7 @@ export function ProjectInfo() {
           <h2>4. Portal Use Terms</h2>
         </div>
         <ul>
-          <li>Use the portal only for authorized academic review, project evaluation, or demonstrations approved by the project owner.</li>
+          <li>Use the portal only for authorized academic review, project evaluation, or testing approved by the project owner.</li>
           <li>Do not attempt to access restricted records, bypass role-based navigation, inspect private services, or use another person's credentials.</li>
           <li>Do not enter protected health information, confidential employee data, payment information, or other sensitive personal information.</li>
           <li>Do not use reported metrics or model outputs to make clinical, staffing, financial, or patient-care decisions.</li>
