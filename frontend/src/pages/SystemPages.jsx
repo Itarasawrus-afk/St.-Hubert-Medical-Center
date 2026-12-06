@@ -32,7 +32,7 @@ export function ProjectInfo() {
       </div>
 
       <section className="panel system-info-panel toc-panel" aria-labelledby="toc-heading">
-        <h2 id="toc-heading">Table Of Contents</h2>
+        <h2 id="toc-heading">Table of Contents</h2>
         <nav aria-label="Project information contents" className="project-toc">
           <a href="#about-portal">1. About This Portal</a>
           <a href="#data-publication">2. Data Sources & Publication Boundaries</a>
@@ -98,8 +98,7 @@ export function ProjectInfo() {
         </div>
         <ul>
           <li>
-            The current role selector is a front-end demonstration of
-            role-specific navigation. It is not an authenticated user
+            The role selector provides front-end role-specific navigation. It is not an authenticated user
             identity and does not enforce authorization at the API or
             database layer.
           </li>
@@ -142,7 +141,7 @@ export function ProjectInfo() {
         </p>
         <p>
           Some interactive entries are held in browser session storage to
-          support page-to-page demonstrations and are cleared when the
+          support page-to-page interactions and are cleared when the
           browser session ends. This does not constitute secure record
           storage, access control, audit logging, or a hospital records
           retention process.
