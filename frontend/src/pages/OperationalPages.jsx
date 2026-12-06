@@ -779,7 +779,9 @@ export function HrPayroll() {
   const today = new Date();
   const toDateString = (date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
   const minDate = toDateString(today);
-  const maxDateObject = new Date(today.getFullYear(), today.getMonth() + 6, today.getDate());
+  const targetMonth = new Date(today.getFullYear(), today.getMonth() + 6, 1);
+  const targetMonthLastDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
+  const maxDateObject = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(today.getDate(), targetMonthLastDay));
   const maxDate = toDateString(maxDateObject);
   const [requests, setRequests] = useSessionState("st-hubert-hr-leave-requests", demoLeaveRequests);
   const [leaveType, setLeaveType] = useState("Vacation leave");
