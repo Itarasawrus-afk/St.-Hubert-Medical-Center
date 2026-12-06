@@ -603,25 +603,25 @@ export function Formulary() {
   );
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="CLINICAL REFERENCE" title="Drug & treatment formulary" subtitle="Browse sample medication classifications, formulary status, and Pharmacy & Therapeutics review references." />
-      <div className="ops-reference-callout"><BookOpen size={18}/><span>This is a reference interface demonstration, not prescribing guidance. Verify all medication decisions against approved clinical resources.</span></div>
+      <PageIntro eyebrow="CLINICAL REFERENCE" title="Drug & Treatment Formulary" subtitle="Browse medication classifications, formulary status, and Pharmacy & Therapeutics review references." />
+      <div className="ops-reference-callout"><BookOpen size={18}/><span>This catalog is a reference only and is not prescribing guidance. Verify medication decisions against approved clinical resources.</span></div>
       <div className="metric-grid three">
-        <MetricCard label="Formulary entries" value={demoFormulary.length} detail="Illustrative medications" />
-        <MetricCard label="Approved" value={demoFormulary.filter((x) => x.status === "Approved").length} detail="Sample status only" />
-        <MetricCard label="Under review / restricted" value={demoFormulary.filter((x) => x.status !== "Approved").length} detail="Requires committee review" />
+        <MetricCard label="Formulary Entries" value={demoFormulary.length} detail="Catalog entries" />
+        <MetricCard label="Approved" value={demoFormulary.filter((x) => x.status === "Approved").length} detail="Current register status" />
+        <MetricCard label="Under Review / Restricted" value={demoFormulary.filter((x) => x.status !== "Approved").length} detail="Requires committee review" />
       </div>
-      <Panel title="Medication directory" subtitle="Search by medication, class, or protocol reference">
+      <Panel title="Medication Directory" subtitle="Search by medication, class, or protocol reference">
         <div className="ops-filter-row">
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search formulary..." /></label>
-          <label>Status<select value={status} onChange={(event) => setStatus(event.target.value)}><option>All statuses</option><option>Approved</option><option>Under review</option><option>Restricted</option></select></label>
+          <label>Formulary Status<select value={status} onChange={(event) => setStatus(event.target.value)}><option>All statuses</option><option>Approved</option><option>Under review</option><option>Restricted</option></select></label>
         </div>
-        {rows.length ? <div className="table-scroll"><table><thead><tr><th>Medication</th><th>Strength & form</th><th>Class</th><th>Protocol reference</th><th>Status</th><th>Last review</th></tr></thead><tbody>{rows.map((item) => <tr key={item.code}><td><strong>{item.name}</strong><small>{item.code}</small></td><td>{item.strength} · {item.form}</td><td>{item.category}</td><td><span className="ops-code">{item.protocol}</span></td><td><StatusTag tone={item.status === "Approved" ? "success" : item.status === "Restricted" ? "danger" : "warning"}>{item.status}</StatusTag></td><td>{item.review}</td></tr>)}</tbody></table></div> : <EmptySearch />}
+        {rows.length ? <div className="table-scroll"><table><thead><tr><th>Medication</th><th>Strength & Form</th><th>Class</th><th>Protocol Reference</th><th>Status</th><th>Last Review</th></tr></thead><tbody>{rows.map((item) => <tr key={item.code}><td><div className="ops-inventory-name"><strong>{item.name}</strong><small>{item.code}</small></div></td><td>{item.strength} · {item.form}</td><td>{item.category}</td><td><span className="ops-code">{item.protocol}</span></td><td><StatusTag tone={item.status === "Approved" ? "success" : item.status === "Restricted" ? "danger" : "warning"}>{item.status}</StatusTag></td><td>{item.review}</td></tr>)}</tbody></table></div> : <EmptySearch />}
       </Panel>
     </div>
   );
 }
 
-export function PatientIntake({ publicAggregate = true }) {
+export function PatientIntake() {
   const today = new Date();
   const todayString = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
   const earliestBirth = new Date(today.getFullYear() - 100, today.getMonth(), today.getDate());
