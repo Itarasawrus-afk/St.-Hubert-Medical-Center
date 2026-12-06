@@ -218,7 +218,7 @@ function PatientRecord({ patientId, demo }) {
         <div className="page-title-row">
           <div>
             <p className="eyebrow">PATIENT RECORD</p>
-            <h1>Patient record unavailable</h1>
+            <h1>Patient Record Unavailable</h1>
             <p className="page-subtitle">{DEMO_PATIENT_LABEL}</p>
           </div>
           <Link className="quiet-button" to="/patients">Back to directory</Link>
@@ -362,7 +362,7 @@ function PatientRecord({ patientId, demo }) {
 
       {!demo && editing && isActive && (
         <Panel
-          title="Edit patient information"
+          title="Edit Patient Information"
           subtitle="Update the patient's demographic and contact information."
         >
           <form onSubmit={saveChanges}>
@@ -525,7 +525,7 @@ function PatientRecord({ patientId, demo }) {
 
       {/* PATIENT INFORMATION */}
 
-      <Panel title="Patient information">
+      <Panel title="Patient Information">
         <div className="mini-stats">
 
           <div>
@@ -593,7 +593,7 @@ function PatientRecord({ patientId, demo }) {
       {/* VISIT HISTORY */}
 
       <Panel
-        title="Visit history"
+        title="Visit History"
         subtitle="Recorded patient visits, newest first (up to 100)"
       >
         <div className="table-scroll">
