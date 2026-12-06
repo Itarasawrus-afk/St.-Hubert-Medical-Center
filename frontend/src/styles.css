@@ -3379,3 +3379,243 @@ table {
     padding: 10px 11px;
   }
 }
+
+
+/* Login screen: compact viewport fit and more balanced headline */
+
+.login-page {
+  width: 100%;
+  min-height: 100svh;
+  height: 100svh;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1.08fr) minmax(420px, 0.92fr);
+}
+
+.login-showcase,
+.login-panel {
+  min-height: 0;
+  height: 100%;
+}
+
+.login-showcase {
+  padding: clamp(24px, 3.4vw, 58px);
+}
+
+.login-showcase-copy {
+  padding-top: clamp(38px, 6vh, 74px);
+  margin-top: 26px;
+}
+
+.login-showcase-copy h1 {
+  font-size: clamp(32px, 3.65vw, 57px);
+  line-height: 1.14;
+  letter-spacing: -1.9px;
+}
+
+.login-coordination-line {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.login-showcase-description {
+  max-width: 480px;
+  margin-top: 17px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.login-illustration {
+  bottom: 42px;
+  height: min(31vw, 285px);
+  min-height: 210px;
+}
+
+.login-showcase-footer {
+  padding-top: 18px;
+  font-size: 8px;
+}
+
+.login-panel {
+  padding: clamp(20px, 3.1vw, 44px) clamp(24px, 4vw, 66px) 18px;
+}
+
+.login-panel-top {
+  min-height: 32px;
+}
+
+.login-card {
+  max-width: 460px;
+  margin: auto;
+}
+
+.login-card-icon {
+  width: 42px;
+  height: 42px;
+  margin-bottom: 19px;
+}
+
+.login-card h2 {
+  margin: 0;
+  font-size: clamp(24px, 2.3vw, 32px);
+  line-height: 1.18;
+}
+
+.login-card-description {
+  margin: 11px 0 22px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.login-access-box {
+  padding: 18px;
+}
+
+.login-access-heading {
+  margin-bottom: 16px;
+}
+
+.login-access-heading div > span {
+  max-width: 100%;
+  margin-top: 5px;
+  line-height: 1.45;
+}
+
+.login-role-field {
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.login-role-field p {
+  line-height: 1.4;
+}
+
+.login-demo-button {
+  min-height: 52px;
+}
+
+.login-demo-button-icon {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+}
+
+.login-access-note {
+  margin-top: 10px;
+  line-height: 1.45;
+}
+
+.login-info-note {
+  margin-top: 14px;
+  padding: 11px 13px;
+}
+
+.login-info-note p {
+  line-height: 1.5;
+}
+
+.login-panel-footer {
+  padding-top: 12px;
+}
+
+@media (max-width: 1050px) and (min-width: 761px) {
+  .login-page {
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 0.95fr);
+  }
+
+  .login-showcase {
+    padding: 28px;
+  }
+
+  .login-showcase-copy h1 {
+    font-size: clamp(31px, 4.1vw, 43px);
+    letter-spacing: -1.5px;
+  }
+
+  .login-panel {
+    padding-right: 30px;
+    padding-left: 30px;
+  }
+}
+
+@media (max-width: 760px) {
+  .login-page {
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+  }
+
+  .login-showcase {
+    min-height: 240px;
+    height: auto;
+    padding: 20px 24px 22px;
+  }
+
+  .login-showcase-copy {
+    margin-top: 26px;
+    margin-bottom: 20px;
+    padding-top: 0;
+  }
+
+  .login-showcase-copy h1 {
+    font-size: clamp(30px, 7vw, 42px);
+    line-height: 1.08;
+  }
+
+  .login-showcase-description {
+    max-width: 430px;
+    font-size: 11px;
+  }
+
+  .login-illustration {
+    bottom: 24px;
+    height: 170px;
+    min-height: 0;
+    opacity: 0.25;
+  }
+
+  .login-showcase-footer {
+    padding-top: 0;
+  }
+
+  .login-panel {
+    min-height: 500px;
+    height: auto;
+    padding: 16px 22px 14px;
+  }
+
+  .login-card {
+    margin: 28px auto;
+  }
+
+  .login-card h2 {
+    font-size: clamp(24px, 6vw, 30px);
+  }
+}
+
+@media (max-width: 430px) {
+  .login-showcase {
+    min-height: 220px;
+    padding: 18px 18px 20px;
+  }
+
+  .login-showcase-copy h1 {
+    font-size: clamp(27px, 7vw, 31px);
+  }
+
+  .login-showcase-description {
+    font-size: 10px;
+  }
+
+  .login-panel {
+    min-height: 480px;
+    padding: 14px 16px;
+  }
+
+  .login-card {
+    margin: 23px auto;
+  }
+
+  .login-access-box {
+    padding: 15px;
+  }
+}
