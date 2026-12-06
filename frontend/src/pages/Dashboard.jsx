@@ -263,11 +263,11 @@ export default function Dashboard({ publicAggregate = false }) {
             </div>
             <div>
               <span>Visits Over 30 Days</span>
-              <b>{los.stays_over_30_days != null ? fmt(los.stays_over_30_days) : "—"}</b>
+              <b>{los.stays_over_30_days != null ? <>{fmt(los.stays_over_30_days)} visits</> : "—"}</b>
             </div>
             <div>
               <span>Visits Over 90 Days</span>
-              <b>{los.stays_over_90_days != null ? fmt(los.stays_over_90_days) : "—"}</b>
+              <b>{los.stays_over_90_days != null ? <>{fmt(los.stays_over_90_days)} visits</> : "—"}</b>
             </div>
           </div>
 
