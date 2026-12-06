@@ -188,10 +188,10 @@ export default function Dashboard({ publicAggregate = false }) {
               value={chartRange}
               onChange={(event) => setChartRange(event.target.value)}
             >
-              <option value="weekly">Weekly · Last 12 Weeks</option>
+              {!publicAggregate && <option value="weekly">Weekly · Last 12 Weeks</option>}
               <option value="monthly">Monthly · Last 12 Months</option>
               <option value="6months">Last 6 Months</option>
-              <option value="1year">Year To Date</option>
+              <option value="1year">Last 1 Year</option>
               <option value="5years">Last 5 Years</option>
               <option value="10years">Last 10 Years</option>
               <option value="all">All Available Data</option>
@@ -200,8 +200,8 @@ export default function Dashboard({ publicAggregate = false }) {
           <Panel
           title="Patient Flow"
           subtitle={publicAggregate
-            ? "Monthly visit entries · latest 14 months"
-            : "Daily visit entries · latest 14 available dates"}
+            ? "Monthly visit entries · Latest 14 Available Months"
+            : "Patient-flow entries grouped by the selected reporting period."}
         >
           {chartData.length > 0 ? (
             <div className="chart-wrap">
@@ -236,7 +236,7 @@ export default function Dashboard({ publicAggregate = false }) {
         </div>
 
         <Panel
-          title="Length of Stay"
+          title="Length Of Stay"
           subtitle="Source-derived visit duration"
         >
 
