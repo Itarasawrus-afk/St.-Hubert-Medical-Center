@@ -453,26 +453,41 @@ export function DepartmentDirectory() {
   const rows = demoDepartments.filter((department) =>
     `${department.name} ${department.location} ${department.head}`.toLowerCase().includes(query.toLowerCase())
   );
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="HOSPITAL DIRECTORY" title="Department directory" subtitle="Find department leads, internal extensions, locations, and quick links to operational resources." />
+      <PageIntro
+        eyebrow="HOSPITAL DIRECTORY"
+        title="Department Directory"
+        subtitle="Find department leads, internal extensions, locations, and related team schedules."
+      />
       <label className="ops-search-field ops-search-wide"><Search size={16}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search departments, locations, or department leads..." /></label>
       <div className="ops-department-grid">
-        {rows.map((department) => (
-          <article className="ops-department-card" key={department.id}>
-            <div className="ops-dept-card-top"><span className="ops-icon-box"><Hospital size={18}/></span><StatusTag tone="neutral">{department.id}</StatusTag></div>
-            <h2>{department.name}</h2>
-            <p>{department.location}</p>
-            <div className="ops-dept-head"><span>Department lead</span><strong>{department.head}</strong></div>
-            <div className="ops-contact-grid"><div><small>Extension</small><strong>{department.extension}</strong></div><div><small>Pager</small><strong>{department.pager}</strong></div></div>
-            <div className="ops-card-links"><Link to="/schedules">View schedules</Link><Link to="/pager">On-call roster</Link></div>
-          </article>
-        ))}
+        {rows.map((department) => {
+          const departmentParam = encodeURIComponent(department.name);
+          return (
+            <article className="ops-department-card" key={department.id}>
+              <div className="ops-dept-card-top"><span className="ops-icon-box"><Hospital size={18}/></span><StatusTag tone="neutral">{department.id}</StatusTag></div>
+              <h2>{department.name}</h2>
+              <p>{department.location}</p>
+              <div className="ops-dept-head"><span>Department Lead</span><strong>{department.head}</strong></div>
+              <div className="ops-contact-grid">
+                <div><small>Extension</small><strong>{department.extension}</strong></div>
+                <div><small>Pager</small><strong>{department.pager}</strong></div>
+              </div>
+              <div className="ops-card-links">
+                <Link to={`/schedules?department=${departmentParam}`}>View Schedules</Link>
+                <Link to={`/pager?department=${departmentParam}`}>On-Call Roster</Link>
+              </div>
+            </article>
+          );
+        })}
       </div>
       {!rows.length && <EmptySearch />}
     </div>
   );
 }
+
 
 export function Formulary() {
   const [query, setQuery] = useState("");
@@ -546,39 +561,66 @@ export function PatientIntake() {
   );
 }
 
-export function PagerHub() {
-  const [department, setDepartment] = useState("All departments");
+export function PagerHub({ role = "Hospital Staff" }) {
+  const [searchParams] = useSearchParams();
+  const [department, setDepartment] = useState(searchParams.get("department") || "All departments");
   const [query, setQuery] = useState("");
-  const rows = demoStaff.filter((person) =>
+  const [staff, setStaff] = useSessionState("st-hubert-pager-roster", demoStaff);
+  const canManageAvailability = role === "Administrator" || role === "Management";
+  const rows = staff.filter((person) =>
     (department === "All departments" || person.department === department) &&
     `${person.name} ${person.title} ${person.department}`.toLowerCase().includes(query.toLowerCase())
   );
+  const availableCount = rows.filter((person) => person.status === "Available").length;
+  const onCallCount = rows.filter((person) => person.status === "On call").length;
+  const unavailableCount = rows.filter((person) => person.status === "Unavailable").length;
+
+  function updateStatus(id, status) {
+    if (!canManageAvailability) return;
+    setStaff((current) => current.map((person) => person.id === id ? { ...person, status } : person));
+  }
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="STAFF COMMUNICATIONS" title="Staff & on-call pager hub" subtitle="Find sample on-call personnel and department contact channels." />
-      <div className="metric-grid three">
-        <MetricCard label="Staff in roster" value={demoStaff.length} detail="Fictional directory entries" />
-        <MetricCard label="Available now" value={demoStaff.filter((x) => x.status === "Available").length} detail="Illustrative status" />
-        <MetricCard label="On call" value={demoStaff.filter((x) => x.status === "On call").length} detail="Illustrative coverage" />
+      <PageIntro eyebrow="STAFF COMMUNICATIONS" title="Staff & On-Call Pager Hub" subtitle="Find staff contacts and review current availability." />
+      <div className="metric-grid four">
+        <MetricCard label="Staff In Roster" value={rows.length} detail="Personnel in the selected view" />
+        <MetricCard label="Available" value={availableCount} detail="Marked available" />
+        <MetricCard label="On Call" value={onCallCount} detail="Providing on-call coverage" />
+        <MetricCard label="Unavailable" value={unavailableCount} detail="Not available for assignment" />
       </div>
-      <Panel title="On-call roster" subtitle="Filter by department or staff member">
+      <Panel title="On-Call Roster" subtitle="Search personnel and update availability when authorized.">
         <div className="ops-filter-row">
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search staff..." /></label>
-          <label>Department<select value={department} onChange={(event) => setDepartment(event.target.value)}><option>All departments</option>{demoDepartments.map((d) => <option key={d.id}>{d.name}</option>)}</select></label>
+          <label>Department
+            <select value={department} onChange={(event) => setDepartment(event.target.value)}>
+              <option>All departments</option>
+              {demoDepartments.map((item) => <option key={item.id}>{item.name}</option>)}
+            </select>
+          </label>
         </div>
         <div className="ops-staff-grid">
           {rows.map((person) => <article className="ops-staff-card" key={person.id}>
-            <div className="ops-staff-card-head"><span className="ops-avatar">{person.name.split(" ").map((v) => v[0]).join("")}</span><StatusTag tone={person.status === "On call" ? "success" : "neutral"}>{person.status}</StatusTag></div>
+            <div className="ops-staff-card-head"><span className="ops-avatar">{person.name.split(" ").map((v) => v[0]).join("")}</span><StatusTag tone={person.status === "On call" ? "success" : person.status === "Unavailable" ? "danger" : "neutral"}>{person.status}</StatusTag></div>
             <strong>{person.name}</strong><small>{person.title}</small><span className="ops-muted">{person.department} · {person.shift} shift</span>
             <div className="ops-contact-grid"><div><small>Extension</small><strong>{person.extension}</strong></div><div><small>Pager</small><strong>{person.pager}</strong></div></div>
+            <label className="ops-staff-status">Availability
+              <select
+                value={person.status}
+                disabled={!canManageAvailability}
+                onChange={(event) => updateStatus(person.id, event.target.value)}
+              >
+                <option>Available</option><option>On call</option><option>Unavailable</option>
+              </select>
+            </label>
           </article>)}
         </div>
         {!rows.length && <EmptySearch />}
       </Panel>
-      <div className="notice">All personnel, extensions, pager numbers, and availability statuses are fictional examples. The pager hub does not send real alerts or contact actual staff.</div>
     </div>
   );
 }
+
 
 export function HrPayroll() {
   const [requests, setRequests] = useState(demoLeaveRequests);
