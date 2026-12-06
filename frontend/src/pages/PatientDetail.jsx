@@ -129,7 +129,7 @@ function PatientRecord({ patientId, demo }) {
 
       setEditing(false);
       setSaveMessage(
-        "Patient information updated successfully."
+        "Patient Information updated successfully."
       );
 
       await loadRecord();
@@ -415,7 +415,7 @@ function PatientRecord({ patientId, demo }) {
               </label>
 
               <label>
-                Date of birth
+                Date Of Birth
                 <input
                   type="date"
                   name="date_of_birth"
@@ -429,7 +429,7 @@ function PatientRecord({ patientId, demo }) {
               </label>
 
               <label>
-                Contact number
+                Contact Number
                 <input
                   name="contact_number"
                   value={form.contact_number}
@@ -439,7 +439,7 @@ function PatientRecord({ patientId, demo }) {
               </label>
 
               <label>
-                Email address
+                Email Address
                 <input
                   type="email"
                   name="email_address"
@@ -450,7 +450,7 @@ function PatientRecord({ patientId, demo }) {
               </label>
 
               <label>
-                Marital status
+                Marital Status
                 <select
                   name="marital_status"
                   value={form.marital_status}
@@ -508,7 +508,7 @@ function PatientRecord({ patientId, demo }) {
         </div>
 
         <div className="metric-card">
-          <span className="metric-label">Date of birth</span>
+          <span className="metric-label">Date Of Birth</span>
           <div className="metric-value compact">
             {patient.DT_BRT || "—"}
           </div>
@@ -529,17 +529,17 @@ function PatientRecord({ patientId, demo }) {
         <div className="mini-stats">
 
           <div>
-            <span>Contact number</span>
+            <span>Contact Number</span>
             <b>{patient.CON_NO || "—"}</b>
           </div>
 
           <div>
-            <span>Email address</span>
+            <span>Email Address</span>
             <b>{patient.EM_ADD || "—"}</b>
           </div>
 
           <div>
-            <span>Marital status</span>
+            <span>Marital Status</span>
             <b>{patient.MAR_ST || "—"}</b>
           </div>
 
@@ -549,8 +549,8 @@ function PatientRecord({ patientId, demo }) {
       {/* SUBSEQUENT VISIT SUMMARY */}
 
       <Panel
-        title="30-day subsequent-visit summary"
-        subtitle="Historical proxy, not a confirmed readmission outcome"
+        title="30-Day Subsequent-Visit Summary"
+        subtitle="Historical Subsequent-Visit Proxy"
       >
         {summary ? (
           <div className="mini-stats">
