@@ -516,7 +516,7 @@ export default function App() {
                 path="/intake"
                 element={
                   canAccess("/intake")
-                    ? <PatientIntake />
+                    ? <PatientIntake publicAggregate={publicAggregate} />
                     : <Navigate to="/" replace />
                 }
               />
@@ -550,7 +550,7 @@ export default function App() {
               <Route path="/departments" element={canAccess("/departments") ? <DepartmentDirectory /> : <Navigate to="/" replace />} />
               <Route path="/formulary" element={canAccess("/formulary") ? <Formulary /> : <Navigate to="/" replace />} />
               <Route path="/pager" element={canAccess("/pager") ? <PagerHub role={role} /> : <Navigate to="/" replace />} />
-              <Route path="/workforce" element={canAccess("/workforce") ? <Workforce /> : <Navigate to="/" replace />} />
+              <Route path="/workforce" element={canAccess("/workforce") ? <Workforce publicAggregate={publicAggregate} /> : <Navigate to="/" replace />} />
               <Route path="/inventory" element={canAccess("/inventory") ? <Inventory /> : <Navigate to="/" replace />} />
               <Route path="/hr" element={canAccess("/hr") ? <HrPayroll /> : <Navigate to="/" replace />} />
 
