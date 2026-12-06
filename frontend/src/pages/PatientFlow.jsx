@@ -410,10 +410,10 @@ export default function PatientFlow({ publicAggregate = false }) {
           value={chartRange}
           onChange={(event) => setChartRange(event.target.value)}
         >
-          <option value="weekly">Weekly · Last 12 Weeks</option>
+          {!publicAggregate && <option value="weekly">Weekly · Last 12 Weeks</option>}
           <option value="monthly">Monthly · Last 12 Months</option>
           <option value="6months">Last 6 Months</option>
-          <option value="1year">Year To Date</option>
+          <option value="1year">Last 1 Year</option>
           <option value="5years">Last 5 Years</option>
           <option value="10years">Last 10 Years</option>
           <option value="all">All Available Data</option>
