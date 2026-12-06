@@ -337,7 +337,7 @@ export default function PatientFlow({ publicAggregate = false }) {
           </p>
 
           <h1>
-            Patient Flow & Length of Stay
+            Patient Flow & Length Of Stay
           </h1>
 
           <p className="page-subtitle">
@@ -391,12 +391,12 @@ export default function PatientFlow({ publicAggregate = false }) {
 
         <MetricCard
           label="Visits Over 30 Days"
-          value={los?.stays_over_30_days == null ? "—" : formatNumber(los.stays_over_30_days)}
+          value={los?.stays_over_30_days == null ? "—" : <>{formatNumber(los.stays_over_30_days)} <span className="metric-unit">visits</span></>}
         />
 
         <MetricCard
           label="Visits Over 90 Days"
-          value={los?.stays_over_90_days == null ? "—" : formatNumber(los.stays_over_90_days)}
+          value={los?.stays_over_90_days == null ? "—" : <>{formatNumber(los.stays_over_90_days)} <span className="metric-unit">visits</span></>}
         />
       </div>
 
@@ -479,7 +479,7 @@ export default function PatientFlow({ publicAggregate = false }) {
 
       {!publicAggregate && (
         <Panel
-          title="Visit records"
+          title="Visit Records"
           subtitle={`${formatNumber(pagination.total_records)} total records`}
         >
 
