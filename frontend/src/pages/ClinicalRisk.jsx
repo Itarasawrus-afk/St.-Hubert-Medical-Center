@@ -164,7 +164,7 @@ export default function ClinicalRisk({ demo }) {
           </div>
         ) : modelsLoaded ? (
           <div className="notice">
-            Both XGBoost models are loaded. Inference format:{" "}
+            Both XGBoost models are loaded. Inference Format:{" "}
             <strong>{modelStatus.format?.toUpperCase() || "UBJSON"}</strong>.
             Research-only restrictions remain active.
           </div>
@@ -223,7 +223,7 @@ export default function ClinicalRisk({ demo }) {
         <form onSubmit={runPredictions}>
           <fieldset className="filter-grid" style={{ border: 0, padding: 0, margin: 0 }}>
             <label className="filter-field">
-              <span>Age at visit</span>
+              <span>Age At Visit</span>
               <input
                 type="number"
                 name="AGE_AT_VISIT"
@@ -243,7 +243,7 @@ export default function ClinicalRisk({ demo }) {
               </select>
             </label>
             <label className="filter-field">
-              <span>Visit type</span>
+              <span>Visit Type</span>
               <select name="VISIT_TYPE" value={shownFeatures.VISIT_TYPE} onChange={updateFeature}>
                 <option value="">Missing</option>
                 <option value="Diagnosis">Diagnosis</option>
@@ -251,7 +251,7 @@ export default function ClinicalRisk({ demo }) {
               </select>
             </label>
             <label className="filter-field">
-              <span>Admission month (1–12)</span>
+              <span>Admission Month (1–12)</span>
               <input
                 type="number"
                 name="ADMISSION_MONTH"
@@ -262,7 +262,7 @@ export default function ClinicalRisk({ demo }) {
               />
             </label>
             <label className="filter-field">
-              <span>Admission weekday (0–6)</span>
+              <span>Admission Weekday (0–6)</span>
               <input
                 type="number"
                 name="ADMISSION_WEEKDAY"
@@ -273,7 +273,7 @@ export default function ClinicalRisk({ demo }) {
               />
             </label>
             <label className="filter-field">
-              <span>Admission hour (0–23)</span>
+              <span>Admission Hour (0–23)</span>
               <input
                 type="number"
                 name="ADMISSION_HOUR"
@@ -284,7 +284,7 @@ export default function ClinicalRisk({ demo }) {
               />
             </label>
             <label className="filter-field">
-              <span>Prior visit count</span>
+              <span>Prior Visit Count</span>
               <input
                 type="number"
                 name="PRIOR_VISIT_COUNT"
@@ -320,8 +320,8 @@ export default function ClinicalRisk({ demo }) {
                 <div className="metric-value">
                   {Math.round(Number(losResult.prediction))} days
                 </div>
-                <p>Inference format: {losResult.inference_format}</p>
-                <p>Research only: {String(losResult.research_only)}</p>
+                <p>Inference Format: {losResult.inference_format}</p>
+                <p>Research Only: {String(losResult.research_only)}</p>
               </div>
             )}
             {subsequentResult && (
