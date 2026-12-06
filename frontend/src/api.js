@@ -401,6 +401,14 @@ export const api = {
   workforceSummary: (options) =>
     request("/workforce/summary", options),
 
+  workforceDepartments: (options) =>
+    request("/workforce/departments", options),
+
+  inventoryMovements: (startDate, endDate, page = 1, pageSize = 20, options) => {
+    const query = buildQuery({ start_date: startDate, end_date: endDate, page, page_size: pageSize });
+    return request(`/inventory/movements?${query}`, options);
+  },
+
   // ----------------------------------------------------------
   // RESEARCH-ONLY XGBOOST INFERENCE
   // ----------------------------------------------------------
