@@ -37,9 +37,10 @@ export function ProjectInfo() {
           <a href="#about-portal">1. About This Portal</a>
           <a href="#data-publication">2. Data Sources & Publication Boundaries</a>
           <a href="#session-actions">3. Portal Actions & Data Persistence</a>
-          <a href="#privacy-statement">4. Privacy Statement</a>
-          <a href="#predictive-analytics">5. Predictive Analytics</a>
-          <a href="#copyright">6. Copyright & Academic Use</a>
+          <a href="#portal-terms">4. Portal Use Terms</a>
+          <a href="#privacy-statement">5. Privacy Statement</a>
+          <a href="#predictive-analytics">6. Predictive Analytics</a>
+          <a href="#copyright">7. Copyright & Academic Use</a>
         </nav>
       </section>
 
@@ -127,10 +128,26 @@ export function ProjectInfo() {
         </ul>
       </section>
 
+      <section id="portal-terms" className="panel system-info-panel">
+        <div className="system-info-heading">
+          <ShieldCheck size={19} />
+          <h2>4. Portal Use Terms</h2>
+        </div>
+        <ul>
+          <li>Use the portal only for authorized academic review, project evaluation, or demonstrations approved by the project owner.</li>
+          <li>Do not attempt to access restricted records, bypass role-based navigation, inspect private services, or use another person's credentials.</li>
+          <li>Do not enter protected health information, confidential employee data, payment information, or other sensitive personal information.</li>
+          <li>Do not use reported metrics or model outputs to make clinical, staffing, financial, or patient-care decisions.</li>
+          <li>Do not treat local browser changes as submitted transactions or official hospital records.</li>
+          <li>Institutional policies and approved agreements take precedence over this project-level usage guidance.</li>
+        </ul>
+        <p className="ops-field-help">These project use terms are informational and require institutional review before any production or hospital-wide use.</p>
+      </section>
+
       <section id="privacy-statement" className="panel system-info-panel">
         <div className="system-info-heading">
           <ShieldCheck size={19} />
-          <h2>4. Privacy Statement</h2>
+          <h2>5. Privacy Statement</h2>
         </div>
         <p>
           This publicly accessible academic portal is not an approved
@@ -159,7 +176,7 @@ export function ProjectInfo() {
       <section id="predictive-analytics" className="panel system-info-panel">
         <div className="system-info-heading">
           <ShieldCheck size={19} />
-          <h2>5. Predictive Analytics</h2>
+          <h2>6. Predictive Analytics</h2>
         </div>
         <p>
           The integrated XGBoost models are experimental research components.
@@ -171,7 +188,7 @@ export function ProjectInfo() {
       </section>
 
       <section id="copyright" className="panel system-info-panel">
-        <h2>6. Copyright & Academic Use</h2>
+        <h2>7. Copyright & Academic Use</h2>
         <p>
           © {new Date().getFullYear()} St. Hubert Medical Center BI Project.
           This portal is provided for academic evaluation and research
