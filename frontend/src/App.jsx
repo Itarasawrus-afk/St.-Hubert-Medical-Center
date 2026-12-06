@@ -3,6 +3,7 @@ import Login from "./pages/Login";
 import { useEffect, useState } from "react";
 import { checkApiReadiness } from "./api";
 import {
+  Link,
   Navigate,
   NavLink,
   Route,
@@ -50,6 +51,7 @@ import {
   Inventory,
 } from "./pages/OperationalPages";
 import { ErrorState, Loading } from "./components/State";
+import { NotFoundPage, ProjectInfo } from "./pages/SystemPages";
 
 // ============================================================
 // DEMONSTRATION SESSION
@@ -85,15 +87,15 @@ const ROLE_PERMISSIONS = {
   Administrator: [
     "/", "/flow", "/beds", "/risk", "/patients", "/intake", "/billing",
     "/schedules", "/documents", "/departments", "/formulary", "/pager",
-    "/workforce", "/inventory", "/hr",
+    "/workforce", "/inventory", "/hr", "/project-info",
   ],
   "Hospital Staff": [
     "/", "/flow", "/beds", "/risk", "/patients", "/intake", "/schedules",
-    "/documents", "/departments", "/formulary", "/pager", "/hr",
+    "/documents", "/departments", "/formulary", "/pager", "/hr", "/project-info",
   ],
   Management: [
     "/", "/flow", "/beds", "/risk", "/billing", "/schedules", "/documents",
-    "/departments", "/pager", "/workforce", "/inventory", "/hr",
+    "/departments", "/pager", "/workforce", "/inventory", "/hr", "/project-info",
   ],
 };
 
@@ -104,22 +106,42 @@ const PUBLIC_AGGREGATE_ROUTES = ["/", "/flow", "/billing"];
 // NAVIGATION ITEMS
 // ============================================================
 
-const NAVIGATION = [
-  { label: "Executive Dashboard", path: "/", icon: LayoutDashboard },
-  { label: "Patient Flow & LOS", path: "/flow", icon: Activity },
-  { label: "Bed Management", path: "/beds", icon: BedDouble },
-  { label: "Clinical Risk & Workflow", path: "/risk", icon: Brain },
-  { label: "Patient Directory", path: "/patients", icon: Users },
-  { label: "Patient Intake", path: "/intake", icon: UserPlus },
-  { label: "Billing BI", path: "/billing", icon: ReceiptText },
-  { label: "Physician & Shift Schedules", path: "/schedules", icon: CalendarDays },
-  { label: "Department Directory", path: "/departments", icon: Building2 },
-  { label: "On-call Pager Hub", path: "/pager", icon: PhoneCall },
-  { label: "Workforce Management", path: "/workforce", icon: Briefcase },
-  { label: "Inventory Management", path: "/inventory", icon: Package },
-  { label: "Documents & Policies", path: "/documents", icon: FileText },
-  { label: "Drug & Treatment Formulary", path: "/formulary", icon: Pill },
-  { label: "HR & Payroll Self-Service", path: "/hr", icon: Wallet },
+const NAVIGATION_GROUPS = [
+  {
+    label: "OVERVIEW",
+    items: [
+      { label: "Executive Dashboard", path: "/", icon: LayoutDashboard },
+      { label: "Billing BI", path: "/billing", icon: ReceiptText },
+    ],
+  },
+  {
+    label: "CLINICAL OPERATIONS",
+    items: [
+      { label: "Patient Flow & LOS", path: "/flow", icon: Activity },
+      { label: "Bed Management", path: "/beds", icon: BedDouble },
+      { label: "Clinical Risk & Workflow", path: "/risk", icon: Brain },
+      { label: "Patient Directory", path: "/patients", icon: Users },
+      { label: "Patient Intake", path: "/intake", icon: UserPlus },
+    ],
+  },
+  {
+    label: "PEOPLE & DEPARTMENTS",
+    items: [
+      { label: "Physician & Shift Schedules", path: "/schedules", icon: CalendarDays },
+      { label: "Department Directory", path: "/departments", icon: Building2 },
+      { label: "On-call Pager Hub", path: "/pager", icon: PhoneCall },
+      { label: "Workforce Management", path: "/workforce", icon: Briefcase },
+      { label: "HR & Payroll Self-Service", path: "/hr", icon: Wallet },
+    ],
+  },
+  {
+    label: "SUPPLY & GOVERNANCE",
+    items: [
+      { label: "Inventory Management", path: "/inventory", icon: Package },
+      { label: "Documents & Policies", path: "/documents", icon: FileText },
+      { label: "Drug & Treatment Formulary", path: "/formulary", icon: Pill },
+    ],
+  },
 ];
 
 // ============================================================
@@ -142,6 +164,7 @@ const PAGE_TITLES = {
   "/workforce": "Workforce Management",
   "/inventory": "Inventory Management",
   "/hr": "HR & Payroll Self-Service",
+  "/project-info": "Project Information & Data Use",
 };
 
 // ============================================================
@@ -170,6 +193,7 @@ export default function App() {
 
   const [hasDemoAccess, setHasDemoAccess] = useState(hasDemoSession);
   const [role, setRole] = useState(getSavedDemoRole);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [apiStatus, setApiStatus] = useState(null);
   const checking = apiStatus === null;
   const publicAggregate = PUBLIC_AGGREGATE_BUILD || apiStatus?.publicAggregate === true;
@@ -179,6 +203,24 @@ export default function App() {
   const dataStatus = checking
     ? "Checking dashboard data"
     : ready ? readyStatus : "Dashboard data pending";
+
+  const currentTitle = location.pathname === "/login"
+    ? "Sign in"
+    : PAGE_TITLES[location.pathname] ||
+      (location.pathname.startsWith("/patients/")
+        ? "Patient Record Detail"
+        : "Page not found");
+
+  useEffect(() => {
+    document.title = `${currentTitle} | St. Hubert Medical Center`;
+    const description = document.querySelector('meta[name="description"]');
+    if (description) {
+      description.setAttribute(
+        "content",
+        `${currentTitle} in the St. Hubert Medical Center academic business intelligence portal.`
+      );
+    }
+  }, [currentTitle]);
 
   useEffect(() => {
     if (!hasDemoAccess) return undefined;
@@ -193,6 +235,10 @@ export default function App() {
       });
     return () => controller.abort();
   }, [hasDemoAccess]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   function handleDemoAccess(selectedRole) {
     const nextRole = Object.prototype.hasOwnProperty.call(
@@ -251,11 +297,6 @@ export default function App() {
     return allowedRoutes.includes(path);
   }
 
-  const currentTitle = PAGE_TITLES[location.pathname] ||
-    (location.pathname.startsWith("/patients/")
-      ? "Patient Record Detail"
-      : "St. Hubert Medical Center");
-
   return (
     <div className="app-shell">
 
@@ -263,7 +304,7 @@ export default function App() {
           SIDEBAR
       ================================================== */}
 
-      <aside className="sidebar">
+      <aside className={`sidebar ${mobileMenuOpen ? "sidebar-open" : ""}`}>
 
         {/* BRAND */}
 
@@ -286,26 +327,34 @@ export default function App() {
 
         {/* NAVIGATION LINKS */}
 
-        <nav>
-          {NAVIGATION
-            .filter((item) => canAccess(item.path))
-            .map((item) => {
-              const Icon = item.icon;
+        <nav aria-label="Primary navigation">
+          {NAVIGATION_GROUPS.map((group) => {
+            const visibleItems = group.items.filter((item) => canAccess(item.path));
+            if (!visibleItems.length) return null;
 
-              return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end={item.path === "/"}
-                  className={({ isActive }) =>
-                    `nav-link ${isActive ? "active" : ""}`
-                  }
-                >
-                  <Icon size={17} />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
+            return (
+              <div className="sidebar-nav-section" key={group.label}>
+                <p className="sidebar-nav-heading">{group.label}</p>
+                {visibleItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      end={item.path === "/"}
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? "active" : ""}`
+                      }
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Icon size={17} />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+              </div>
+            );
+          })}
         </nav>
 
         {/* SIDEBAR FOOTER */}
@@ -323,6 +372,15 @@ export default function App() {
 
       </aside>
 
+      {mobileMenuOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* ==================================================
           MAIN AREA
       ================================================== */}
@@ -333,14 +391,26 @@ export default function App() {
 
         <header className="topbar">
 
-          <div>
-            <span className="topbar-kicker">
-              ST. HUBERT MEDICAL CENTER
-            </span>
-
-            <strong className="topbar-title">
-              {currentTitle}
-            </strong>
+          <div className="topbar-heading">
+            <button
+              type="button"
+              className="mobile-menu-toggle"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+            <div className="topbar-title-group">
+              <span className="topbar-kicker">
+                ST. HUBERT MEDICAL CENTER
+              </span>
+              <strong className="topbar-title">
+                {currentTitle}
+              </strong>
+            </div>
           </div>
 
           <div className="topbar-controls">
@@ -470,16 +540,27 @@ export default function App() {
               <Route path="/inventory" element={canAccess("/inventory") ? <Inventory /> : <Navigate to="/" replace />} />
               <Route path="/hr" element={canAccess("/hr") ? <HrPayroll /> : <Navigate to="/" replace />} />
 
+              {/* PROJECT INFORMATION */}
+
+              <Route
+                path="/project-info"
+                element={canAccess("/project-info") ? <ProjectInfo /> : <Navigate to="/" replace />}
+              />
+
               {/* UNKNOWN ROUTES */}
 
               <Route
                 path="*"
-                element={<Navigate to="/" replace />}
+                element={<NotFoundPage />}
               />
 
             </Routes>
           )}
 
+          <footer className="site-footer">
+            <span>© {new Date().getFullYear()} St. Hubert Medical Center BI Project</span>
+            <Link to="/project-info">Project information & data use</Link>
+          </footer>
         </main>
 
       </div>

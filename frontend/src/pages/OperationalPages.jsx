@@ -12,7 +12,6 @@ import {
 import Panel from "../components/Panel";
 import MetricCard from "../components/MetricCard";
 import {
-  DEMO_NOTICE,
   demoBeds,
   demoDepartments,
   demoDocuments,
@@ -34,15 +33,6 @@ function PageIntro({ eyebrow, title, subtitle, action }) {
         <p className="page-subtitle">{subtitle}</p>
       </div>
       {action}
-    </div>
-  );
-}
-
-function DemoNotice({ children = DEMO_NOTICE }) {
-  return (
-    <div className="ops-demo-notice">
-      <ShieldCheck size={15} />
-      <span>{children}</span>
     </div>
   );
 }
@@ -87,7 +77,6 @@ export function Schedules() {
         subtitle="Review day and night coverage, department assignments, and shift-swap requests."
         action={<button className="primary-button" onClick={() => { setSwapOpen((value) => !value); setSwapSent(false); }}><CalendarDays size={15} /> Request shift swap</button>}
       />
-      <DemoNotice />
       <div className="metric-grid four">
         <MetricCard label="Scheduled staff" value="48" detail="Across 8 departments" />
         <MetricCard label="Day-shift coverage" value="26" detail="Illustrative roster" />
@@ -171,7 +160,6 @@ export function BedManagement() {
   return (
     <div className="page-stack ops-page">
       <PageIntro eyebrow="OPERATIONS · CAPACITY" title="Patient flow & bed management" subtitle="View a sample bed-state grid, admission placement funnel, and environmental-services turnaround signals." />
-      <DemoNotice />
       <div className="metric-grid four">
         <MetricCard label="Occupied beds" value={occupied} detail="Of displayed sample beds" />
         <MetricCard label="Ready for placement" value={ready} detail="Sanitized and available" />
@@ -244,7 +232,6 @@ export function DocumentsPolicies() {
   return (
     <div className="page-stack ops-page">
       <PageIntro eyebrow="GOVERNANCE · COMPLIANCE" title="Documents & policies" subtitle="Browse institutional procedures and track acknowledgment requirements in this demonstration library." />
-      <DemoNotice />
       <div className="metric-grid three">
         <MetricCard label="Library documents" value={demoDocuments.length} detail="Sample policy records" />
         <MetricCard label="Acknowledgments required" value={demoDocuments.filter((d) => d.required).length} detail="Selected personnel groups" />
@@ -273,7 +260,6 @@ export function DepartmentDirectory() {
   return (
     <div className="page-stack ops-page">
       <PageIntro eyebrow="HOSPITAL DIRECTORY" title="Department directory" subtitle="Find department leads, internal extensions, locations, and quick links to operational resources." />
-      <DemoNotice />
       <label className="ops-search-field ops-search-wide"><Search size={16}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search departments, locations, or department leads..." /></label>
       <div className="ops-department-grid">
         {rows.map((department) => (
@@ -302,7 +288,6 @@ export function Formulary() {
   return (
     <div className="page-stack ops-page">
       <PageIntro eyebrow="CLINICAL REFERENCE" title="Drug & treatment formulary" subtitle="Browse sample medication classifications, formulary status, and Pharmacy & Therapeutics review references." />
-      <DemoNotice />
       <div className="ops-reference-callout"><BookOpen size={18}/><span>This is a reference interface demonstration, not prescribing guidance. Verify all medication decisions against approved clinical resources.</span></div>
       <div className="metric-grid three">
         <MetricCard label="Formulary entries" value={demoFormulary.length} detail="Illustrative medications" />
@@ -334,7 +319,6 @@ export function PatientIntake() {
   return (
     <div className="page-stack ops-page">
       <PageIntro eyebrow="PATIENT SERVICES · REGISTRATION" title="Patient intake" subtitle="Explore a sample registration and initial admission workflow. Form submissions are not saved to the hospital database." />
-      <DemoNotice />
       <div className="ops-two-column ops-intake-layout">
         <Panel title="Registration details" subtitle="Fictional sample intake form">
           <form className="ops-form-grid" onSubmit={submit}>
@@ -376,7 +360,6 @@ export function PagerHub() {
   return (
     <div className="page-stack ops-page">
       <PageIntro eyebrow="STAFF COMMUNICATIONS" title="Staff & on-call pager hub" subtitle="Find sample on-call personnel and department contact channels." />
-      <DemoNotice />
       <div className="metric-grid three">
         <MetricCard label="Staff in roster" value={demoStaff.length} detail="Fictional directory entries" />
         <MetricCard label="Available now" value={demoStaff.filter((x) => x.status === "Available").length} detail="Illustrative status" />
@@ -417,7 +400,6 @@ export function HrPayroll() {
   return (
     <div className="page-stack ops-page">
       <PageIntro eyebrow="HUMAN CAPITAL · EMPLOYEE SERVICES" title="HR & payroll self-service" subtitle="Review a sample employee leave balance, payroll calendar, and request workflow." />
-      <DemoNotice />
       <div className="metric-grid four">
         <MetricCard label="Vacation balance" value="12.5 days" detail="Fictional employee profile" />
         <MetricCard label="Sick leave balance" value="8 days" detail="Sample balance" />
@@ -457,7 +439,6 @@ export function Workforce() {
   return (
     <div className="page-stack ops-page">
       <PageIntro eyebrow="HUMAN CAPITAL · ANALYTICS" title="Workforce management" subtitle="Monitor illustrative staffing levels, department distribution, shift coverage, and workforce assignments." />
-      <DemoNotice />
       <div className="metric-grid four">
         <MetricCard label="Staff directory entries" value="163" detail="Fictional demonstration total" />
         <MetricCard label="Departments" value={demoDepartments.length} detail="Sample organizational units" />
@@ -499,6 +480,7 @@ export function Inventory() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All categories");
   const [requested, setRequested] = useState([]);
+  const [requestMessage, setRequestMessage] = useState("");
   const rows = demoInventory.filter((item) =>
     (category === "All categories" || item.category === category) &&
     `${item.sku} ${item.item} ${item.location}`.toLowerCase().includes(query.toLowerCase())
@@ -507,7 +489,6 @@ export function Inventory() {
   return (
     <div className="page-stack ops-page">
       <PageIntro eyebrow="LOGISTICS · SUPPLY CHAIN" title="Inventory management" subtitle="Review sample medical supplies, equipment availability, replenishment signals, and inventory movements." />
-      <DemoNotice />
       <div className="metric-grid four">
         <MetricCard label="Tracked items" value={demoInventory.length} detail="Fictional stock records" />
         <MetricCard label="Low-stock alerts" value={lowStock.length} detail="At or below reorder level" />
@@ -519,10 +500,11 @@ export function Inventory() {
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search inventory..." /></label>
           <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option>All categories</option>{[...new Set(demoInventory.map((x) => x.category))].map((value) => <option key={value}>{value}</option>)}</select></label>
         </div>
+        {requestMessage && <p className="ops-inline-success"><Check size={15}/>{requestMessage}</p>}
         <div className="table-scroll"><table><thead><tr><th>Item / SKU</th><th>Category</th><th>Location</th><th>On hand</th><th>Reorder level</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows.map((item) => {
           const low = item.stock <= item.reorder;
           const sent = requested.includes(item.sku);
-          return <tr key={item.sku}><td><strong>{item.item}</strong><small>{item.sku}</small></td><td>{item.category}</td><td>{item.location}</td><td>{item.stock} {item.unit}</td><td>{item.reorder} {item.unit}</td><td><StatusTag tone={low ? "warning" : "success"}>{low ? "Low stock" : "In stock"}</StatusTag></td><td><button className="quiet-button" disabled={sent} onClick={() => setRequested((current) => [...current, item.sku])}>{sent ? <><Check size={14}/> Requested</> : "Request restock"}</button></td></tr>;
+          return <tr key={item.sku}><td><strong>{item.item}</strong><small>{item.sku}</small></td><td>{item.category}</td><td>{item.location}</td><td>{item.stock} {item.unit}</td><td>{item.reorder} {item.unit}</td><td><StatusTag tone={low ? "warning" : "success"}>{low ? "Low stock" : "In stock"}</StatusTag></td><td><button className="quiet-button" disabled={sent} onClick={() => { setRequested((current) => [...current, item.sku]); setRequestMessage(`${item.item} was added to the local restock request list. No purchase order was created.`); }}>{sent ? <><Check size={14}/> Requested</> : "Request restock"}</button></td></tr>;
         })}</tbody></table></div>
         {!rows.length && <EmptySearch />}
       </Panel>
