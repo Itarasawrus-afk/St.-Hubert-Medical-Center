@@ -802,10 +802,10 @@ export function HrPayroll() {
     <div className="page-stack ops-page">
       <PageIntro eyebrow="HUMAN CAPITAL · EMPLOYEE SERVICES" title="HR & Payroll Self-Service" subtitle="Review employee leave balances, payroll information, and time-off request status." />
       <div className="metric-grid four">
-        <MetricCard label="Vacation Balance" value="12.5 days" detail="Leave balance displayed in the current employee view" />
-        <MetricCard label="Sick Leave Balance" value="8 days" detail="Leave balance displayed in the current employee view" />
-        <MetricCard label="Next Pay Period" value="Dec 1–15" detail="Payroll calendar period" />
-        <MetricCard label="Benefits Enrollment" value="Open" detail="Enrollment status" />
+        <MetricCard label="Vacation Balance" value="Not Available" detail="HR data service is not connected" />
+        <MetricCard label="Sick Leave Balance" value="Not Available" detail="HR data service is not connected" />
+        <MetricCard label="Next Pay Period" value="Not Available" detail="Payroll data service is not connected" />
+        <MetricCard label="Benefits Enrollment" value="Not Available" detail="Benefits data service is not connected" />
       </div>
       <div className="ops-two-column">
         <Panel title="Submit Time-Off Request" subtitle="Choose a leave type, date, and duration.">
@@ -820,17 +820,17 @@ export function HrPayroll() {
           </form>
           {message && <p className="ops-inline-success" role="status">{message}</p>}
         </Panel>
-        <Panel title="Payroll & Benefits" subtitle="Employee payroll and enrollment details.">
+        <Panel title="Payroll & Benefits" subtitle="Payroll and enrollment information requires an HR service connection.">
           <div className="ops-summary-list">
-            <div><span>Pay Schedule</span><strong>Twice Monthly</strong></div>
-            <div><span>Next Pay Date</span><strong>December 15, 2026</strong></div>
-            <div><span>Benefits Enrollment</span><StatusTag tone="success">Open</StatusTag></div>
-            <div><span>Medical Plan</span><strong>Tier 1</strong></div>
-            <div><span>Retirement Plan</span><strong>Enrollment Available</strong></div>
+            <div><span>Pay Schedule</span><strong>Not Connected</strong></div>
+            <div><span>Next Pay Date</span><strong>Not Connected</strong></div>
+            <div><span>Benefits Enrollment</span><StatusTag tone="neutral">Not Connected</StatusTag></div>
+            <div><span>Medical Plan</span><strong>Not Connected</strong></div>
+            <div><span>Retirement Plan</span><strong>Not Connected</strong></div>
           </div>
         </Panel>
       </div>
-      <Panel title="Leave Request History" subtitle="Requests entered in this session.">
+      <Panel title="Leave Request History" subtitle="Requests prepared in the current browser session.">
         <div className="table-scroll"><table><thead><tr><th>Request</th><th>Leave Type</th><th>Dates</th><th>Days</th><th>Status</th></tr></thead><tbody>{requests.map((item) => <tr key={item.id}><td>{item.id}</td><td>{item.type}</td><td>{item.dates}</td><td>{item.days}</td><td><StatusTag tone={item.status === "Approved" ? "success" : "warning"}>{item.status}</StatusTag></td></tr>)}</tbody></table></div>
       </Panel>
     </div>
