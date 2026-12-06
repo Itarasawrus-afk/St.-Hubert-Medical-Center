@@ -316,6 +316,11 @@ export default function Billing({ publicAggregate = false }) {
               <p className="empty-inline">No billing trend data is available for this reporting period.</p>
             )}
           </Panel>
+          <div className="ops-reference-callout">
+            <ShieldCheck size={18}/>
+            <span>Patient-level bill lookup, bill adjustments, and payment posting are not connected. The available billing service provides read-only summary and trend data.</span>
+          </div>
+
 
           {/* BILLING TRENDS */}
 
