@@ -58,7 +58,7 @@ def validate_backend_url(value: str) -> str:
         or parsed.password
     ):
         raise ValueError("Backend URL must be a loopback HTTP address, for example http://127.0.0.1:8000")
-    return value.rstrip("/")
+    return "\n".join(lines)
 
 
 def full_api_location(indent: str, backend_url: str) -> str:
@@ -127,11 +127,11 @@ def request(host: str, path: str) -> tuple[bytes, bytes]:
     command = [
         "curl", "--noproxy", "*", "--silent", "--show-error", "--max-time", "8",
         "--resolve", f"{host}:443:127.0.0.1",
-        "--write-out", "\\n%{http_code}",
+        "--write-out", "\n%{http_code}",
         f"https://{host}{path}",
     ]
     response = subprocess.check_output(command, timeout=10)
-    return response.rsplit(b"\\n", 1)
+    return response.rsplit(b"\n", 1)
 
 
 def verify_full_api() -> None:
