@@ -329,9 +329,12 @@ Required backend environment:
 
 The private JSON file must point to the approved synthetic project database
 and must remain outside version control. Verify its database name and host
-with the project owner before restarting the service. Do not point this
-public API to live hospital data or any database containing real patient
-information.
+with the project owner before restarting the service. The repository's
+legacy aggregate exporter uses a fixed RDS host/database and applies
+aggregate suppression; its configuration does not prove that the database
+is synthetic. Confirm the exact database configured in STHUBERT_DB_CONFIG
+before opening the full patient API. Do not point this public API to live
+hospital data or any database containing real patient information.
 
 Use `backend/requirements.txt`, not `requirements-preview.txt`, so the
 portable XGBoost dependencies and full API route imports are available.
