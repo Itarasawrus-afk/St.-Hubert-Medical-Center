@@ -9,6 +9,7 @@ import {
   X,
   UserPlus,
   Pencil,
+  ShieldCheck,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
@@ -50,6 +51,9 @@ export default function Patients({ role, readOnly, demo = false }) {
 
 function PatientDirectory({ role, readOnly, demo }) {
   const canManagePatients =
+    (role === "Administrator" || role === "Hospital Staff") &&
+    (demo || !readOnly);
+  const canCreatePatients =
     !demo && !readOnly && (role === "Administrator" || role === "Hospital Staff");
 
   const [query, setQuery] = useState("");
@@ -181,7 +185,7 @@ function PatientDirectory({ role, readOnly, demo }) {
     setFormError("");
     setSuccessMessage("");
 
-    if (!canManagePatients) {
+    if (!canCreatePatients) {
       setFormError(
         "You do not have permission to add patient records."
       );
@@ -317,11 +321,34 @@ function PatientDirectory({ role, readOnly, demo }) {
 
     setSavingEdit(true);
     try {
-      await api.updatePatient(editingPatient.PAT_ID, payload);
-      setSuccessMessage(`Patient record ${editingPatient.PAT_ID} was updated successfully.`);
+      if (demo) {
+        const patientId = editingPatient.PAT_ID;
+        const genderDescription = ({ 0: "Male", 1: "Female", 2: "Other" })[payload.gender_code] || "Other";
+        setResult((current) => ({
+          ...current,
+          data: (current?.data || []).map((patient) => patient.PAT_ID === patientId
+            ? {
+                ...patient,
+                F_NAME: payload.first_name,
+                M_NAME: payload.middle_name || "",
+                L_NAME: payload.last_name,
+                GEN_CD: payload.gender_code,
+                GEN_DES: genderDescription,
+                DT_BRT: payload.date_of_birth,
+                CON_NO: payload.contact_number || "",
+                EM_ADD: payload.email_address || "",
+                MAR_ST: payload.marital_status || "",
+              }
+            : patient),
+        }));
+        setSuccessMessage(`Patient record ${patientId} was updated in this browser session. The hospital database was not changed.`);
+      } else {
+        await api.updatePatient(editingPatient.PAT_ID, payload);
+        setSuccessMessage(`Patient record ${editingPatient.PAT_ID} was updated successfully.`);
+        await load(query, page, filters);
+      }
       setEditingPatient(null);
       setEditPatientData(EMPTY_PATIENT);
-      await load(query, page, filters);
     } catch (e) {
       setFormError(e.message || "Unable to update patient record.");
     } finally {
@@ -356,7 +383,7 @@ function PatientDirectory({ role, readOnly, demo }) {
           </p>
         </div>
 
-        {canManagePatients && (
+        {canCreatePatients && (
           <button
             type="button"
             className="primary-button"
@@ -372,6 +399,13 @@ function PatientDirectory({ role, readOnly, demo }) {
         )}
       </div>
 
+      {demo && (
+        <div className="ops-reference-callout">
+          <ShieldCheck size={18}/>
+          <span>Patient-level database records are not published on this public website. This directory currently contains 8 reference profiles. Complete patient-directory access requires an approved, authenticated backend connection.</span>
+        </div>
+      )}
+
       {/* SUCCESS MESSAGE */}
 
       {successMessage && (
@@ -382,7 +416,7 @@ function PatientDirectory({ role, readOnly, demo }) {
 
       {/* ADD PATIENT FORM */}
 
-      {showAddForm && canManagePatients && (
+      {showAddForm && canCreatePatients && (
         <Panel
           title="Add new patient"
           subtitle="Enter the patient's demographic and contact information."
