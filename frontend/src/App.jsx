@@ -204,6 +204,24 @@ export default function App() {
     ? "Checking dashboard data"
     : ready ? readyStatus : "Dashboard data pending";
 
+  const currentTitle = location.pathname === "/login"
+    ? "Sign in"
+    : PAGE_TITLES[location.pathname] ||
+      (location.pathname.startsWith("/patients/")
+        ? "Patient Record Detail"
+        : "Page not found");
+
+  useEffect(() => {
+    document.title = `${currentTitle} | St. Hubert Medical Center`;
+    const description = document.querySelector('meta[name="description"]');
+    if (description) {
+      description.setAttribute(
+        "content",
+        `${currentTitle} in the St. Hubert Medical Center academic business intelligence portal.`
+      );
+    }
+  }, [currentTitle]);
+
   useEffect(() => {
     if (!hasDemoAccess) return undefined;
 
@@ -278,22 +296,6 @@ export default function App() {
   function canAccess(path) {
     return allowedRoutes.includes(path);
   }
-
-  const currentTitle = PAGE_TITLES[location.pathname] ||
-    (location.pathname.startsWith("/patients/")
-      ? "Patient Record Detail"
-      : "Page not found");
-
-  useEffect(() => {
-    document.title = `${currentTitle} | St. Hubert Medical Center`;
-    const description = document.querySelector('meta[name="description"]');
-    if (description) {
-      description.setAttribute(
-        "content",
-        `${currentTitle} in the St. Hubert Medical Center academic business intelligence portal.`
-      );
-    }
-  }, [currentTitle]);
 
   return (
     <div className="app-shell">
