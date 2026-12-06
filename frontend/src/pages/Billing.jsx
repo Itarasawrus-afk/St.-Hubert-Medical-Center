@@ -55,7 +55,7 @@ export default function Billing({ publicAggregate = false }) {
     end = endDate
   ) {
     if (start && end && start > end) {
-      setFilterError("Start date cannot be later than end date.");
+      setFilterError("Start Date cannot be later than end date.");
       return;
     }
 
@@ -184,7 +184,7 @@ export default function Billing({ publicAggregate = false }) {
             onSubmit={handleApplyFilters}
           >
             <label>
-              Start date
+              Start Date
               <input
                 type="date"
                 value={startDate}
@@ -194,7 +194,7 @@ export default function Billing({ publicAggregate = false }) {
             </label>
 
             <label>
-              End date
+              End Date
               <input
                 type="date"
                 value={endDate}
@@ -209,7 +209,7 @@ export default function Billing({ publicAggregate = false }) {
                 className="primary-button"
                 disabled={loading}
               >
-                Apply filters
+                Apply Filters
               </button>
 
               <button
@@ -331,12 +331,12 @@ export default function Billing({ publicAggregate = false }) {
                   <table>
                     <thead>
                       <tr>
-                        <th>{publicAggregate ? "Billing month" : "Billing date"}</th>
-                        <th>Billing records</th>
+                        <th>{publicAggregate ? "Billing Month" : "Billing Date"}</th>
+                        <th>Billing Records</th>
                         {!publicAggregate && (
                           <>
-                            <th>Total billed amount</th>
-                            <th>Average bill amount</th>
+                            <th>Total Billed Amount</th>
+                            <th>Average Bill Amount</th>
                           </>
                         )}
                       </tr>
@@ -432,7 +432,7 @@ export default function Billing({ publicAggregate = false }) {
           >
             <div className="mini-stats">
               <div>
-                <span>Total billed amount</span>
+                <span>Total Billed Amount</span>
                 <b>
                   {publicAggregate
                     ? "Total recorded billed amount."
@@ -441,7 +441,7 @@ export default function Billing({ publicAggregate = false }) {
               </div>
 
               <div>
-                <span>Billing records</span>
+                <span>Billing Records</span>
                 <b>
                   {publicAggregate
                     ? "Number of billing records."
@@ -451,15 +451,15 @@ export default function Billing({ publicAggregate = false }) {
 
               {!publicAggregate && (
                 <div>
-                  <span>Patients billed</span>
+                  <span>Patients Billed</span>
                   <b>Sum of distinct patients billed as reported by the view.</b>
                 </div>
               )}
 
               <div>
-                <span>Average bill amount</span>
+                <span>Average Bill Amount</span>
                 <b>
-                  Total billed amount divided by the number of billing records.
+                  Total Billed Amount divided by the number of billing records.
                 </b>
               </div>
             </div>
