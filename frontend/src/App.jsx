@@ -101,9 +101,6 @@ const ROLE_PERMISSIONS = {
   ],
 };
 
-const PUBLIC_AGGREGATE_BUILD = import.meta.env.VITE_PUBLIC_AGGREGATE === "1";
-const PUBLIC_AGGREGATE_ROUTES = ["/", "/flow", "/billing"];
-
 // ============================================================
 // NAVIGATION ITEMS
 // ============================================================
@@ -199,13 +196,12 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [apiStatus, setApiStatus] = useState(null);
   const checking = apiStatus === null;
-  const publicAggregate = PUBLIC_AGGREGATE_BUILD || apiStatus?.publicAggregate === true;
-  const readOnly = publicAggregate || (apiStatus?.readOnly ?? import.meta.env.PROD);
-  const ready = apiStatus?.ready === true && (!publicAggregate || apiStatus.publicAggregate);
-  const readyStatus = readOnly && !publicAggregate ? "Read-only preview · No records" : "System connected";
+  const publicAggregate = false;
+  const readOnly = apiStatus?.readOnly ?? import.meta.env.PROD;
+  const ready = apiStatus?.ready === true;
   const dataStatus = checking
-    ? "Checking dashboard data"
-    : ready ? readyStatus : "Dashboard data pending";
+    ? "Checking Data Service"
+    : ready ? "System Connected" : "Data Service Unavailable";
 
   const currentTitle = location.pathname === "/login"
     ? "Sign in"
@@ -281,7 +277,7 @@ export default function App() {
       <Routes>
         <Route
           path="/login"
-          element={<Login onDemoAccess={handleDemoAccess} publicAggregate={PUBLIC_AGGREGATE_BUILD} />}
+          element={<Login onDemoAccess={handleDemoAccess} publicAggregate={false} />}
         />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
@@ -292,9 +288,7 @@ export default function App() {
     return <Navigate to="/" replace />;
   }
 
-  const allowedRoutes = checking
-    ? PUBLIC_AGGREGATE_ROUTES
-    : ROLE_PERMISSIONS[role] || [];
+  const allowedRoutes = ROLE_PERMISSIONS[role] || [];
 
   function canAccess(path) {
     return allowedRoutes.includes(path);
