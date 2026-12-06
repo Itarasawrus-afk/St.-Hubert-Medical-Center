@@ -104,6 +104,7 @@ export function Schedules({ role = "Administrator" }) {
   const [shifts] = useSessionState("st-hubert-schedule-assignments", demoShifts);
   const [requests, setRequests] = useSessionState("st-hubert-shift-swap-requests", initialSwapRequests);
   const [swapOpen, setSwapOpen] = useState(false);
+  const [requestMessage, setRequestMessage] = useState("");
   const [swapForm, setSwapForm] = useState({
     requester: demoStaff[0]?.name || "",
     requestedWith: demoStaff[1]?.name || "",
@@ -130,6 +131,7 @@ export function Schedules({ role = "Administrator" }) {
       ...swapForm,
       status: "Pending",
     }, ...current]);
+    setRequestMessage("Shift-swap request added with Pending status.");
     setSwapOpen(false);
     setSwapForm((current) => ({ ...current, date: "", reason: "" }));
   }
@@ -139,6 +141,7 @@ export function Schedules({ role = "Administrator" }) {
     setRequests((current) => current.map((request) =>
       request.id === id ? { ...request, status } : request
     ));
+    setRequestMessage(`Shift-swap request status changed to ${status}.`);
   }
 
   return (
@@ -225,6 +228,7 @@ export function Schedules({ role = "Administrator" }) {
             </div>
           </form>
         )}
+        {requestMessage && <p className="ops-inline-success" role="status"><Check size={15}/>{requestMessage}</p>}
         {requests.length ? (
           <div className="table-scroll">
             <table>
@@ -712,6 +716,7 @@ export function PagerHub({ role = "Hospital Staff" }) {
   const [department, setDepartment] = useState(searchParams.get("department") || "All departments");
   const [query, setQuery] = useState("");
   const [staff, setStaff] = useSessionState("st-hubert-pager-roster", demoStaff);
+  const [statusMessage, setStatusMessage] = useState("");
   const canManageAvailability = role === "Administrator" || role === "Management";
   const rows = staff.filter((person) =>
     (department === "All departments" || person.department === department) &&
@@ -724,6 +729,7 @@ export function PagerHub({ role = "Hospital Staff" }) {
   function updateStatus(id, status) {
     if (!canManageAvailability) return;
     setStaff((current) => current.map((person) => person.id === id ? { ...person, status } : person));
+    setStatusMessage("Staff availability updated for this browser session.");
   }
 
   return (
@@ -736,6 +742,7 @@ export function PagerHub({ role = "Hospital Staff" }) {
         <MetricCard label="Unavailable" value={unavailableCount} detail="Not available for assignment" />
       </div>
       <Panel title="On-Call Roster" subtitle="Search personnel and update availability when authorized.">
+        {statusMessage && <p className="ops-inline-success" role="status"><Check size={15}/>{statusMessage}</p>}
         <div className="ops-filter-row">
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search staff..." /></label>
           <label>Department
