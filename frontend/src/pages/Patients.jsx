@@ -396,7 +396,7 @@ function PatientDirectory({ role, readOnly, demo }) {
       <div className="page-title-row">
         <div>
           <p className="eyebrow">PATIENT RECORDS</p>
-          <h1>Patient directory</h1>
+          <h1>Patient Directory</h1>
           <p className="page-subtitle">
             Search, filter, and open patient records.
           </p>
@@ -437,7 +437,7 @@ function PatientDirectory({ role, readOnly, demo }) {
 
       {showAddForm && canCreatePatients && (
         <Panel
-          title="Add new patient"
+          title="Add New Patient"
           subtitle="Enter the patient's demographic and contact information."
         >
           <form
@@ -622,7 +622,7 @@ function PatientDirectory({ role, readOnly, demo }) {
       {/* PATIENT SEARCH */}
 
       <Panel
-        title="Patient search"
+        title="Patient Search"
         subtitle="Search by patient ID or name"
       >
         <form
