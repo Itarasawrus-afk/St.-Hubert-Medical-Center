@@ -3,6 +3,7 @@ import Login from "./pages/Login";
 import { useEffect, useState } from "react";
 import { checkApiReadiness } from "./api";
 import {
+  Link,
   Navigate,
   NavLink,
   Route,
@@ -50,6 +51,7 @@ import {
   Inventory,
 } from "./pages/OperationalPages";
 import { ErrorState, Loading } from "./components/State";
+import { NotFoundPage, ProjectInfo } from "./pages/SystemPages";
 
 // ============================================================
 // DEMONSTRATION SESSION
@@ -85,15 +87,15 @@ const ROLE_PERMISSIONS = {
   Administrator: [
     "/", "/flow", "/beds", "/risk", "/patients", "/intake", "/billing",
     "/schedules", "/documents", "/departments", "/formulary", "/pager",
-    "/workforce", "/inventory", "/hr",
+    "/workforce", "/inventory", "/hr", "/project-info",
   ],
   "Hospital Staff": [
     "/", "/flow", "/beds", "/risk", "/patients", "/intake", "/schedules",
-    "/documents", "/departments", "/formulary", "/pager", "/hr",
+    "/documents", "/departments", "/formulary", "/pager", "/hr", "/project-info",
   ],
   Management: [
     "/", "/flow", "/beds", "/risk", "/billing", "/schedules", "/documents",
-    "/departments", "/pager", "/workforce", "/inventory", "/hr",
+    "/departments", "/pager", "/workforce", "/inventory", "/hr", "/project-info",
   ],
 };
 
@@ -142,6 +144,7 @@ const PAGE_TITLES = {
   "/workforce": "Workforce Management",
   "/inventory": "Inventory Management",
   "/hr": "HR & Payroll Self-Service",
+  "/project-info": "Project Information & Data Use",
 };
 
 // ============================================================
@@ -170,6 +173,7 @@ export default function App() {
 
   const [hasDemoAccess, setHasDemoAccess] = useState(hasDemoSession);
   const [role, setRole] = useState(getSavedDemoRole);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [apiStatus, setApiStatus] = useState(null);
   const checking = apiStatus === null;
   const publicAggregate = PUBLIC_AGGREGATE_BUILD || apiStatus?.publicAggregate === true;
@@ -193,6 +197,10 @@ export default function App() {
       });
     return () => controller.abort();
   }, [hasDemoAccess]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   function handleDemoAccess(selectedRole) {
     const nextRole = Object.prototype.hasOwnProperty.call(
@@ -254,7 +262,18 @@ export default function App() {
   const currentTitle = PAGE_TITLES[location.pathname] ||
     (location.pathname.startsWith("/patients/")
       ? "Patient Record Detail"
-      : "St. Hubert Medical Center");
+      : "Page not found");
+
+  useEffect(() => {
+    document.title = `${currentTitle} | St. Hubert Medical Center`;
+    const description = document.querySelector('meta[name="description"]');
+    if (description) {
+      description.setAttribute(
+        "content",
+        `${currentTitle} in the St. Hubert Medical Center academic business intelligence portal.`
+      );
+    }
+  }, [currentTitle]);
 
   return (
     <div className="app-shell">
@@ -263,7 +282,7 @@ export default function App() {
           SIDEBAR
       ================================================== */}
 
-      <aside className="sidebar">
+      <aside className={`sidebar ${mobileMenuOpen ? "sidebar-open" : ""}`}>
 
         {/* BRAND */}
 
@@ -286,7 +305,7 @@ export default function App() {
 
         {/* NAVIGATION LINKS */}
 
-        <nav>
+        <nav aria-label="Primary navigation">
           {NAVIGATION
             .filter((item) => canAccess(item.path))
             .map((item) => {
@@ -300,6 +319,7 @@ export default function App() {
                   className={({ isActive }) =>
                     `nav-link ${isActive ? "active" : ""}`
                   }
+                  onClick={() => setMobileMenuOpen(false)}
                 >
                   <Icon size={17} />
                   <span>{item.label}</span>
@@ -323,6 +343,15 @@ export default function App() {
 
       </aside>
 
+      {mobileMenuOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* ==================================================
           MAIN AREA
       ================================================== */}
@@ -333,14 +362,26 @@ export default function App() {
 
         <header className="topbar">
 
-          <div>
-            <span className="topbar-kicker">
-              ST. HUBERT MEDICAL CENTER
-            </span>
-
-            <strong className="topbar-title">
-              {currentTitle}
-            </strong>
+          <div className="topbar-heading">
+            <button
+              type="button"
+              className="mobile-menu-toggle"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+            <div className="topbar-title-group">
+              <span className="topbar-kicker">
+                ST. HUBERT MEDICAL CENTER
+              </span>
+              <strong className="topbar-title">
+                {currentTitle}
+              </strong>
+            </div>
           </div>
 
           <div className="topbar-controls">
@@ -470,16 +511,27 @@ export default function App() {
               <Route path="/inventory" element={canAccess("/inventory") ? <Inventory /> : <Navigate to="/" replace />} />
               <Route path="/hr" element={canAccess("/hr") ? <HrPayroll /> : <Navigate to="/" replace />} />
 
+              {/* PROJECT INFORMATION */}
+
+              <Route
+                path="/project-info"
+                element={canAccess("/project-info") ? <ProjectInfo /> : <Navigate to="/" replace />}
+              />
+
               {/* UNKNOWN ROUTES */}
 
               <Route
                 path="*"
-                element={<Navigate to="/" replace />}
+                element={<NotFoundPage />}
               />
 
             </Routes>
           )}
 
+          <footer className="site-footer">
+            <span>© {new Date().getFullYear()} St. Hubert Medical Center BI Project</span>
+            <Link to="/project-info">Project information & data use</Link>
+          </footer>
         </main>
 
       </div>
