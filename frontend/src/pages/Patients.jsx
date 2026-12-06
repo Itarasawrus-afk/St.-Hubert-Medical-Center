@@ -207,12 +207,12 @@ function PatientDirectory({ role, readOnly, demo }) {
       !newPatient.first_name.trim() ||
       !newPatient.last_name.trim()
     ) {
-      setFormError("First name and last name are required.");
+      setFormError("First Name and last name are required.");
       return;
     }
 
     if (!newPatient.date_of_birth) {
-      setFormError("Date of birth is required.");
+      setFormError("Date Of Birth is required.");
       return;
     }
 
@@ -220,7 +220,7 @@ function PatientDirectory({ role, readOnly, demo }) {
       newPatient.date_of_birth >
       new Date().toISOString().slice(0, 10)
     ) {
-      setFormError("Date of birth cannot be in the future.");
+      setFormError("Date Of Birth cannot be in the future.");
       return;
     }
 
@@ -305,17 +305,17 @@ function PatientDirectory({ role, readOnly, demo }) {
       return;
     }
     if (!editPatientData.first_name.trim() || !editPatientData.last_name.trim()) {
-      setFormError("First name and last name are required.");
+      setFormError("First Name and last name are required.");
       return;
     }
     if (!editPatientData.date_of_birth) {
-      setFormError("Date of birth is required.");
+      setFormError("Date Of Birth is required.");
       return;
     }
 
     const today = new Date().toISOString().slice(0, 10);
     if (editPatientData.date_of_birth > today) {
-      setFormError("Date of birth cannot be in the future.");
+      setFormError("Date Of Birth cannot be in the future.");
       return;
     }
 
@@ -445,7 +445,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             onSubmit={handleAddPatient}
           >
             <label>
-              First name *
+              First Name *
               <input
                 type="text"
                 required
@@ -458,7 +458,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Middle name
+              Middle Name
               <input
                 type="text"
                 maxLength={50}
@@ -470,7 +470,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Last name *
+              Last Name *
               <input
                 type="text"
                 required
@@ -498,7 +498,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Date of birth *
+              Date Of Birth *
               <input
                 type="date"
                 required
@@ -511,7 +511,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Contact number
+              Contact Number
               <input
                 type="tel"
                 maxLength={30}
@@ -523,7 +523,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Email address
+              Email Address
               <input
                 type="email"
                 maxLength={150}
@@ -535,7 +535,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Marital status
+              Marital Status
               <select
                 value={newPatient.marital_status}
                 onChange={(e) =>
@@ -679,7 +679,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             <div className="directory-filters">
 
               <label>
-                Sort by
+                Sort By
                 <select
                   value={filters.sortBy}
                   onChange={(e) =>
@@ -688,12 +688,12 @@ function PatientDirectory({ role, readOnly, demo }) {
                 >
                   <option value="patient_id">Patient ID</option>
                   <option value="name">Patient name</option>
-                  <option value="date_of_birth">Date of birth</option>
+                  <option value="date_of_birth">Date Of Birth</option>
                 </select>
               </label>
 
               <label>
-                Sort order
+                Sort Order
                 <select
                   value={filters.sortOrder}
                   onChange={(e) =>
@@ -721,7 +721,7 @@ function PatientDirectory({ role, readOnly, demo }) {
               </label>
 
               <label>
-                Record status
+                Record Status
                 <select
                   value={filters.status}
                   onChange={(e) =>
@@ -743,7 +743,7 @@ function PatientDirectory({ role, readOnly, demo }) {
                 onClick={applyFilters}
                 disabled={loading}
               >
-                Apply filters
+                Apply Filters
               </button>
 
               <button
@@ -774,7 +774,7 @@ function PatientDirectory({ role, readOnly, demo }) {
                     <th>Patient ID</th>
                     <th>Name</th>
                     <th>Gender</th>
-                    <th>Date of birth</th>
+                    <th>Date Of Birth</th>
                     <th>Status</th>
                     <th></th>
                   </tr>
