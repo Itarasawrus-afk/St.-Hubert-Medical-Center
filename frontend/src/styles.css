@@ -3619,3 +3619,71 @@ table {
     padding: 15px;
   }
 }
+
+
+/* Analytics reporting-period controls and KPI units */
+
+.metric-unit {
+  display: inline-block;
+  margin-left: 4px;
+  color: #71877a;
+  font-size: 0.46em;
+  font-weight: 600;
+  letter-spacing: 0;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.chart-range-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.dashboard-chart-column {
+  min-width: 0;
+  align-content: start;
+}
+
+.chart-range-control label {
+  color: #73887b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.chart-range-control select {
+  min-height: 38px;
+  max-width: 100%;
+  padding: 8px 30px 8px 11px;
+  border: 1px solid #dbe7df;
+  border-radius: 8px;
+  background: #fff;
+  color: #2b5841;
+  font: 600 10px 'DM Sans', sans-serif;
+}
+
+.chart-range-control select:focus {
+  outline: 2px solid rgba(61, 118, 82, 0.18);
+  border-color: #6b9a7b;
+}
+
+@media (max-width: 600px) {
+  .chart-range-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .chart-range-control select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .metric-unit {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 0.42em;
+  }
+}
