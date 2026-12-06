@@ -87,7 +87,18 @@ function PatientDirectory({ role, readOnly, demo }) {
     setError("");
 
     if (demo) {
-      setResult(getDemoDirectory(search, requestedPage, DEMO_PAGE_SIZE, selectedFilters));
+      const directory = getDemoDirectory(search, requestedPage, DEMO_PAGE_SIZE, selectedFilters);
+      let savedEdits = {};
+      try {
+        savedEdits = JSON.parse(window.sessionStorage.getItem("st-hubert-patient-edits") || "{}");
+      } catch {
+        savedEdits = {};
+      }
+      directory.data = directory.data.map((patient) => ({
+        ...patient,
+        ...(savedEdits[patient.PAT_ID] || {}),
+      }));
+      setResult(directory);
       setAppliedDemoSearch({ search, filters: selectedFilters });
       setPage(requestedPage);
       setLoading(false);
@@ -324,21 +335,29 @@ function PatientDirectory({ role, readOnly, demo }) {
       if (demo) {
         const patientId = editingPatient.PAT_ID;
         const genderDescription = ({ 0: "Male", 1: "Female", 2: "Other" })[payload.gender_code] || "Other";
+        const updates = {
+          F_NAME: payload.first_name,
+          M_NAME: payload.middle_name || "",
+          L_NAME: payload.last_name,
+          GEN_CD: payload.gender_code,
+          GEN_DES: genderDescription,
+          DT_BRT: payload.date_of_birth,
+          CON_NO: payload.contact_number || "",
+          EM_ADD: payload.email_address || "",
+          MAR_ST: payload.marital_status || "",
+        };
+        let savedEdits = {};
+        try {
+          savedEdits = JSON.parse(window.sessionStorage.getItem("st-hubert-patient-edits") || "{}");
+          savedEdits[patientId] = { ...(savedEdits[patientId] || {}), ...updates };
+          window.sessionStorage.setItem("st-hubert-patient-edits", JSON.stringify(savedEdits));
+        } catch {
+          // Keep the in-memory update available even if session storage is blocked.
+        }
         setResult((current) => ({
           ...current,
           data: (current?.data || []).map((patient) => patient.PAT_ID === patientId
-            ? {
-                ...patient,
-                F_NAME: payload.first_name,
-                M_NAME: payload.middle_name || "",
-                L_NAME: payload.last_name,
-                GEN_CD: payload.gender_code,
-                GEN_DES: genderDescription,
-                DT_BRT: payload.date_of_birth,
-                CON_NO: payload.contact_number || "",
-                EM_ADD: payload.email_address || "",
-                MAR_ST: payload.marital_status || "",
-              }
+            ? { ...patient, ...updates }
             : patient),
         }));
         setSuccessMessage(`Patient record ${patientId} was updated in this browser session. The hospital database was not changed.`);
