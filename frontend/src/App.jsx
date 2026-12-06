@@ -428,7 +428,7 @@ export default function App() {
           </div>
 
           <div className="topbar-controls">
-            <div className="role-display" aria-label={`Demo role: ${role}`}>
+            <div className="role-display" aria-label={`Selected role: ${role}`}>
               <UserCircle size={19} color="#548675" />
               <div>
                 <span className="role-display-label">CURRENT ROLE</span>
