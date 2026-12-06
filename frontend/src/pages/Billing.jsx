@@ -12,6 +12,15 @@ import {
 import { api } from "../api";
 import Panel from "../components/Panel";
 import { Loading, ErrorState } from "../components/State";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 const PAGE_SIZE = 20;
 
@@ -114,28 +123,34 @@ export default function Billing({ publicAggregate = false }) {
   const displayAmount = (value) =>
     publicAggregate && value == null ? "—" : formatAmount(value);
 
+  const billingChartData = trends.map((item) => ({
+    period: item.billing_date,
+    billingRecords: item.bill_count == null ? null : Number(item.bill_count),
+    billedAmount: item.total_billed_amount == null ? null : Number(item.total_billed_amount),
+  }));
+
   const metrics = [
     {
-      label: "Total billed amount",
+      label: "Total Billed Amount",
       value: displayAmount(summary?.total_billed_amount),
       description: "Sum of recorded billed amounts",
       icon: ReceiptText,
     },
     {
-      label: "Billing records",
+      label: "Billing Records",
       value: displayNumber(summary?.total_billing_records),
       description: "Number of billing records",
       icon: FileText,
     },
     {
-      label: "Patients billed",
+      label: "Patients Billed",
       value: formatNumber(summary?.patient_billing_group_count),
       description: "Distinct patient billing groups",
       icon: Users,
       privateOnly: true,
     },
     {
-      label: "Average bill amount",
+      label: "Average Bill Amount",
       value: displayAmount(summary?.average_bill_amount),
       description: "Average amount per billing record",
       icon: Calculator,
@@ -161,7 +176,7 @@ export default function Billing({ publicAggregate = false }) {
 
       {!publicAggregate && (
         <Panel
-          title="Billing filters"
+          title="Billing Filters"
           subtitle="Filter billing records by billing date."
         >
           <form
@@ -268,10 +283,44 @@ export default function Billing({ publicAggregate = false }) {
             })}
           </div>
 
+          {/* BILLING ANALYTICS CHART */}
+
+          <Panel
+            title="Billing Activity"
+            subtitle={publicAggregate
+              ? "Monthly billing records in the published aggregate snapshot."
+              : "Recorded billed amount by billing date for the selected period."}
+          >
+            {billingChartData.length ? (
+              <div className="chart-wrap">
+                <ResponsiveContainer width="100%" height={290}>
+                  <BarChart data={billingChartData}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="period" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} />
+                    <Tooltip
+                      formatter={(value) => publicAggregate
+                        ? [formatNumber(value), "Billing Records"]
+                        : [formatAmount(value), "Total Billed Amount"]}
+                    />
+                    <Bar
+                      dataKey={publicAggregate ? "billingRecords" : "billedAmount"}
+                      name={publicAggregate ? "Billing Records" : "Total Billed Amount"}
+                      fill="#2d7964"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <p className="empty-inline">No billing trend data is available for this reporting period.</p>
+            )}
+          </Panel>
+
           {/* BILLING TRENDS */}
 
           <Panel
-            title="Billing trends"
+            title="Billing Trends"
             subtitle={publicAggregate
               ? "Monthly billing activity."
               : "Daily billing activity for the selected date range."}
@@ -378,7 +427,7 @@ export default function Billing({ publicAggregate = false }) {
           {/* DATA DEFINITIONS */}
 
           <Panel
-            title="Metric definitions"
+            title="Metric Definitions"
             subtitle="Interpretation of the available billing measures."
           >
             <div className="mini-stats">
