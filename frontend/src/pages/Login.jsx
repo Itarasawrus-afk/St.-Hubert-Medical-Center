@@ -16,7 +16,7 @@ export default function Login({ onDemoAccess, publicAggregate }) {
         <div className="login-showcase-glow" aria-hidden="true" />
 
         <div className="login-brand">
-          <img src="/logo-horizontal-light.svg" alt="St. Hubert Medical Center" />
+          <img src="/logo-option-a-lockup-light.svg" alt="St. Hubert Medical Center" />
         </div>
 
         <div className="login-showcase-copy">
@@ -106,7 +106,8 @@ export default function Login({ onDemoAccess, publicAggregate }) {
       <section className="login-panel">
         <div className="login-panel-top">
           <span className="login-mobile-brand">
-            <img src="/logo-horizontal.svg" alt="St. Hubert Medical Center" />
+            <img src="/logo-mark.svg" alt="" />
+            <span className="login-mobile-brand-name">St. Hubert<br />Medical Center</span>
           </span>
           <span className="login-demo-label"><span /> Portal Access</span>
         </div>
