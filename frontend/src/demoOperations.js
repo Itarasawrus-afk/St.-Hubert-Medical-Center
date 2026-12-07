@@ -2,8 +2,6 @@
 // These values do not represent actual St. Hubert employees, inventory, patients,
 // vendors, schedules, or operational activity.
 
-export const DEMO_NOTICE = "Fictional demonstration data · Not connected to live hospital operations";
-
 export const demoDepartments = [
   { id:"DEP-CAR", name:"Cardiology", location:"East Pavilion · Level 3", head:"Dr. Elena Park", extension:"2311", pager:"8021", staff:18, occupancy:82, color:"green" },
   { id:"DEP-IM", name:"Internal Medicine", location:"Main Building · Level 2", head:"Dr. Omar Reed", extension:"2204", pager:"8014", staff:32, occupancy:91, color:"amber" },
