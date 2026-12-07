@@ -82,6 +82,13 @@ class PatientCreate(BaseModel):
             raise ValueError("Names must begin with a letter.")
         return value or None
 
+    @field_validator("first_name", "last_name")
+    @classmethod
+    def require_first_and_last_name(cls, value):
+        if value is None or not value.strip():
+            raise ValueError("First name and last name are required.")
+        return value
+
     @field_validator("date_of_birth")
     @classmethod
     def validate_date_of_birth(cls, value):
