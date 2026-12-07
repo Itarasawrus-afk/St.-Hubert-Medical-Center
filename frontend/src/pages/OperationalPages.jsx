@@ -6,7 +6,9 @@ import {
   Check,
   FileText,
   Hospital,
+  Phone,
   Search,
+  Users,
   ShieldCheck,
 } from "lucide-react";
 import Panel from "../components/Panel";
