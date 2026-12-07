@@ -867,12 +867,20 @@ export function Workforce({ role = "Administrator", publicAggregate = false }) {
       api.workforceSummary({ force: true }),
       api.workforceDepartments({ force: true }),
     ]).then(([summaryResponse, departmentResponse]) => {
-      if (!summaryResponse.success || !departmentResponse.success) {
-        throw new Error("Workforce information could not be retrieved.");
+      if (!summaryResponse?.success || !departmentResponse?.success) {
+        throw new Error("Workforce information could not be retrieved from the API.");
+      }
+      if (
+        !Array.isArray(departmentResponse.data) ||
+        (summaryResponse.data !== null &&
+          summaryResponse.data !== undefined &&
+          (typeof summaryResponse.data !== "object" || Array.isArray(summaryResponse.data)))
+      ) {
+        throw new Error("The workforce API returned data in an unexpected format.");
       }
       if (active) {
         setSummary(summaryResponse.data || {});
-        setDepartments(departmentResponse.data || []);
+        setDepartments(departmentResponse.data);
         setError("");
       }
     }).catch((requestError) => {

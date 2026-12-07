@@ -196,7 +196,19 @@ export default function PatientFlow({ publicAggregate = false }) {
       // STORE FILTERED PATIENT FLOW DATA
       // ------------------------------------------------------
 
-      const patientFlow = flowResponse.data || [];
+      if (!Array.isArray(flowResponse.data)) {
+        throw new Error("The Patient Flow API returned data in an unexpected format.");
+      }
+      if (
+        !publicAggregate &&
+        (!Array.isArray(visitResponse.data) ||
+          !Array.isArray(filterResponse.data?.visit_types) ||
+          !Array.isArray(filterResponse.data?.statuses))
+      ) {
+        throw new Error("The visit API returned data in an unexpected format.");
+      }
+
+      const patientFlow = flowResponse.data;
 
       setFlow(
         patientFlow.map((item) => ({
