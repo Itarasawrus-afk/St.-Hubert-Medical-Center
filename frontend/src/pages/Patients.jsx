@@ -37,9 +37,6 @@ export default function Patients({ role, readOnly, demo = false }) {
 }
 
 function PatientDirectory({ role, readOnly, demo }) {
-  const canManagePatients =
-    (role === "Administrator" || role === "Hospital Staff") &&
-    (demo || !readOnly);
   const [query, setQuery] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
