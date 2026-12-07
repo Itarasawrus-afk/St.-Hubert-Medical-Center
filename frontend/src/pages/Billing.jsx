@@ -164,7 +164,7 @@ export default function Billing({ publicAggregate = false }) {
 
       <div className="page-title-row">
         <div>
-          <p className="eyebrow">FINANCIAL PERFORMANCE</p>
+          <p className="eyebrow">Financial Performance</p>
           <h1>Billing BI</h1>
           <p className="page-subtitle">
             Monitor recorded billing amounts and billing activity.
