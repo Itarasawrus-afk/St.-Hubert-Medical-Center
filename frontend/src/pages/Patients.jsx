@@ -25,18 +25,16 @@ const DEFAULT_FILTERS = {
   status: "all",
 };
 
-export default function Patients({ role, readOnly, demo = false }) {
+export default function Patients({ demo = false }) {
   return (
     <PatientDirectory
       key={demo ? "demo" : "live"}
-      role={role}
-      readOnly={readOnly}
       demo={demo}
     />
   );
 }
 
-function PatientDirectory({ role, readOnly, demo }) {
+function PatientDirectory({ demo }) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
