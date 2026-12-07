@@ -216,7 +216,7 @@ export default function App() {
     if (description) {
       description.setAttribute(
         "content",
-        `${currentTitle} in the St. Hubert Medical Center academic business intelligence portal.`
+        `${currentTitle} in the St. Hubert Medical Center Business Intelligence portal.`
       );
     }
   }, [currentTitle]);
