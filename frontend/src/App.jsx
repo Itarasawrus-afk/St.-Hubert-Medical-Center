@@ -488,7 +488,7 @@ export default function App() {
                 path="/risk"
                 element={
                   canAccess("/risk")
-                    ? <ClinicalRisk demo={publicAggregate} />
+                    ? <ClinicalRisk />
                     : <Navigate to="/" replace />
                 }
               />
