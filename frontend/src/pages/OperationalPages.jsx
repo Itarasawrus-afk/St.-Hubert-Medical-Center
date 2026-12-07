@@ -488,7 +488,7 @@ export function DocumentsPolicies() {
   return (
     <div className="page-stack ops-page">
       <PageIntro
-        eyebrow="GOVERNANCE · COMPLIANCE"
+        eyebrow="Governance · Compliance"
         title="Documents & Policies"
         subtitle="Browse the policy register, record acknowledgments, and prepare document metadata."
         action={<button type="button" className="primary-button" onClick={() => fileInput.current?.click()}><FileText size={15}/> Add Document</button>}
@@ -568,7 +568,7 @@ export function DepartmentDirectory() {
   return (
     <div className="page-stack ops-page">
       <PageIntro
-        eyebrow="HOSPITAL DIRECTORY"
+        eyebrow="Hospital Directory"
         title="Department Directory"
         subtitle="Find department leads, internal extensions, locations, and related team schedules."
       />
@@ -736,7 +736,7 @@ export function PagerHub({ role = "Hospital Staff" }) {
 
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="STAFF COMMUNICATIONS" title="Staff & On-Call Pager Hub" subtitle="Find staff contacts and review current availability." />
+      <PageIntro eyebrow="Staff Communications" title="Staff & On-Call Pager Hub" subtitle="Find staff contacts and review current availability." />
       <div className="metric-grid four">
         <MetricCard label="Staff In Roster" value={rows.length} detail="Personnel in the selected view" />
         <MetricCard label="Available" value={availableCount} detail="Marked available" />
@@ -894,7 +894,7 @@ export function Workforce({ role = "Administrator", publicAggregate = false }) {
 
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="HUMAN CAPITAL · ANALYTICS" title="Workforce Management" subtitle="Monitor department structure, staffing totals, and reported payroll aggregates." />
+      <PageIntro eyebrow="Human Capital · Analytics" title="Workforce Management" subtitle="Monitor department structure, staffing totals, and reported payroll aggregates." />
       <div className={`metric-grid ${canViewPayroll ? "four" : "three"}`}>
         <MetricCard label="Distinct Staff Members" value={formatCount(totalStaff)} detail="Summed departmental headcount" />
         <MetricCard label="Staff Records" value={formatCount(staffRecords)} detail="Records represented in workforce views" />
@@ -1042,7 +1042,7 @@ export function Inventory() {
   return (
     <div className="page-stack ops-page">
       <PageIntro
-        eyebrow="LOGISTICS · SUPPLY CHAIN"
+        eyebrow="Logistics · Supply Chain"
         title="Inventory Management"
         subtitle="Review supply levels, equipment records, stock changes, and supplier information."
         action={<button className="primary-button" type="button" onClick={() => { resetForm(); setFormOpen(true); }}>Add Inventory Item</button>}
