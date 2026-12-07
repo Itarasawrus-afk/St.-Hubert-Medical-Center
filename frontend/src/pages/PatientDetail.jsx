@@ -292,7 +292,7 @@ function PatientRecord({ patientId, demo }) {
 
       <div className="page-title-row">
         <div>
-          <p className="eyebrow">PATIENT RECORD</p>
+          <p className="eyebrow">Patient Record</p>
 
           <h1>{fullName || patient.PAT_ID}</h1>
 
