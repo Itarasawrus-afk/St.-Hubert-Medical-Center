@@ -29,15 +29,26 @@ def get_workforce_summary():
         # deployment migration for the project's populated database.
         query = text("""
             SELECT
-                COUNT(DISTINCT d.DEP_ID) AS total_departments,
-                COUNT(s.STAFF_RECORD_ID) AS total_staff_records,
-                COUNT(DISTINCT s.STF_ID) AS total_department_staff_members,
-                COALESCE(SUM(COALESCE(s.SAL_YR, 0)), 0)
+                COUNT(*) AS total_departments,
+                COALESCE(SUM(department_staff.staff_records), 0)
+                    AS total_staff_records,
+                COALESCE(SUM(department_staff.distinct_staff_members), 0)
+                    AS total_department_staff_members,
+                COALESCE(SUM(department_staff.sum_recorded_annual_salary), 0)
                     AS total_recorded_annual_salary,
-                COALESCE(SUM(COALESCE(s.SAL_MN, 0)), 0)
+                COALESCE(SUM(department_staff.sum_recorded_monthly_salary), 0)
                     AS total_recorded_monthly_salary
-            FROM dpmt d
-            LEFT JOIN stff s ON s.DEP_ID = d.DEP_ID
+            FROM (
+                SELECT
+                    d.DEP_ID,
+                    COUNT(DISTINCT s.STF_ID) AS distinct_staff_members,
+                    COUNT(s.STAFF_RECORD_ID) AS staff_records,
+                    SUM(COALESCE(s.SAL_YR, 0)) AS sum_recorded_annual_salary,
+                    SUM(COALESCE(s.SAL_MN, 0)) AS sum_recorded_monthly_salary
+                FROM dpmt d
+                LEFT JOIN stff s ON s.DEP_ID = d.DEP_ID
+                GROUP BY d.DEP_ID
+            ) AS department_staff
         """)
 
         result = db.execute(query).mappings().one()
