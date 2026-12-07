@@ -337,7 +337,7 @@ export default function PatientFlow({ publicAggregate = false }) {
           </p>
 
           <h1>
-            Patient Flow & Length Of Stay
+            Patient Flow & Length of Stay
           </h1>
 
           <p className="page-subtitle">
@@ -410,7 +410,7 @@ export default function PatientFlow({ publicAggregate = false }) {
           value={chartRange}
           onChange={(event) => setChartRange(event.target.value)}
         >
-          {!publicAggregate && <option value="weekly">Weekly · Last 12 Weeks</option>}
+          <option value="weekly">Weekly · Last 12 Weeks</option>
           <option value="monthly">Monthly · Last 12 Months</option>
           <option value="6months">Last 6 Months</option>
           <option value="1year">Last 1 Year</option>
