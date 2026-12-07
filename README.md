@@ -24,7 +24,7 @@ The application uses three main runtime components:
 2. **Backend:** FastAPI exposes REST endpoints under `/api/v1`, reads the configured MySQL database, and serves the integrated prediction endpoints.
 3. **Database:** MySQL provides the relational data used by the BI API.
 
-The frontend and backend are separate services. The frontend build targets full API mode and expects the same-origin /api/v1 path to proxy to FastAPI. The current GitHub Actions workflow deploys the static frontend only; backend hosting, service configuration, database connectivity, and the Nginx API proxy must be activated separately. See the Deployment Overview.
+The frontend and backend are separate services. The frontend uses the existing same-origin /api/v1 FastAPI service; the former public aggregate snapshot mode is not part of the current frontend release path. The GitHub Actions workflow deploys the static frontend only and does not change backend hosting, database connectivity, or Nginx routing. See the Deployment Overview.
 
 ## Quick start
 
