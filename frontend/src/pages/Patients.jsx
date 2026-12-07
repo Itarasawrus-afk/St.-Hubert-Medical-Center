@@ -395,7 +395,7 @@ function PatientDirectory({ role, readOnly, demo }) {
 
       <div className="page-title-row">
         <div>
-          <p className="eyebrow">PATIENT RECORDS</p>
+          <p className="eyebrow">Patient Records</p>
           <h1>Patient Directory</h1>
           <p className="page-subtitle">
             Search, filter, and open patient records.
@@ -774,7 +774,7 @@ function PatientDirectory({ role, readOnly, demo }) {
                     <th>Patient ID</th>
                     <th>Name</th>
                     <th>Gender</th>
-                    <th>Date Of Birth</th>
+                    <th>Date of Birth</th>
                     <th>Status</th>
                     <th></th>
                   </tr>
