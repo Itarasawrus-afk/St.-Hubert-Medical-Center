@@ -356,20 +356,6 @@ export default function Dashboard({ publicAggregate = false }) {
         </Panel>
       )}
 
-      {/* DATA LIMITATION NOTICE */}
-
-      {!publicAggregate && (
-        <div className="notice">
-          <BedDouble size={17} />
-
-          <span>
-            Bed occupancy and live bed availability are not displayed
-            because the current database contains room capacity
-            references, not current bed-status records.
-          </span>
-        </div>
-      )}
-
     </div>
   );
 }
