@@ -4202,3 +4202,22 @@ table {
     flex: 0 1 100%;
   }
 }
+
+/* iOS Safari can preserve an intrinsic inline size on date controls.
+   Remove that sizing constraint while retaining input[type=date] behavior. */
+@media (max-width: 700px) {
+  form.filter-grid > .form-group {
+    overflow: hidden;
+  }
+
+  form.filter-grid > .form-group input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+  }
+}
