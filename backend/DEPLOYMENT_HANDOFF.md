@@ -314,78 +314,18 @@ confirms its target environment.
 
 ------------------------------------------------------------------------
 
-## 11. Full synthetic-data API mode
+## 11. Existing API deployment and data boundary
 
-The current frontend revision targets the full FastAPI service rather than
-the legacy public aggregate snapshot. To make patient-level pages and the
-existing database-backed features available, the deployed backend must run
-with the approved synthetic database and the empty-preview gate disabled.
+The frontend revision uses the existing `/api/v1` service. The browser checks the API health response for a connected database and a non-read-only status; it does not require a special `publication_mode=full_api` field.
 
-Required backend environment:
+The public aggregate snapshot mode is not part of the current frontend release path. The existing FastAPI service, its database connection, and the Nginx/API reverse-proxy route are maintained by the project owner and deployment administrator. This handoff does not request or require a separate Nginx activation step. Do not run the removed `enable_full_api.py` script or manually alter the live Nginx configuration based on this document.
 
-- `STHUBERT_EMPTY_PREVIEW=0`
-- `STHUBERT_DB_CONFIG=/etc/sthubertmc/mysql.json` (for the EC2 runtime
-  configuration described in this project)
+The public application must remain connected only to the approved synthetic project dataset. Keep credentials, database configuration, and TLS CA files outside version control. The optional `STHUBERT_EMPTY_PREVIEW` safeguard is distinct from the former public aggregate snapshot mode; its production setting must be managed by the project owner or deployment administrator.
 
-The private JSON file must point to the approved synthetic project database
-and must remain outside version control. Verify its database name and host
-with the project owner before restarting the service. The repository's
-legacy aggregate exporter uses a fixed RDS host/database and applies
-aggregate suppression; its configuration does not prove that the database
-is synthetic. Confirm the exact database configured in STHUBERT_DB_CONFIG
-before opening the full patient API. Do not point this public API to live
-hospital data or any database containing real patient information.
-
-Use `backend/requirements.txt`, not `requirements-preview.txt`, so the
-portable XGBoost dependencies and full API route imports are available.
-Deploy the matching backend code and model artifacts, then restart the
-existing FastAPI service on the EC2 host. The frontend expects
-`GET /api/v1/health` to report:
-
-- `publication_mode: "full_api"`
-- `database_status: "connected"`
-- `read_only: false`
-
-The frontend will keep database-backed write controls unavailable when that
-health contract is not met.
-
-### Public Nginx route activation
-
-The old Nginx configuration exposes a fixed list of aggregate JSON
-snapshots and leaves the remaining API routes in maintenance mode. After
-the FastAPI service is confirmed healthy, run
-`deploy/public-dashboard/enable_full_api.py` as root on the EC2 host.
-The script removes the old snapshot aliases, changes the protected
-`/api/v1/` location to a loopback FastAPI reverse proxy, backs up the
-current Nginx config, tests the config, reloads Nginx, and verifies both
-public hostnames. It automatically restores the previous config if
-verification fails.
-
-The GitHub Actions static-site workflow does not perform these backend or
-Nginx changes. The full API activation script is a separate, operator-run
-server step.
-
-### Public-access limitation
-
-The current role picker is client-side navigation, not authentication.
-The FastAPI endpoints do not currently enforce per-user identity or role
-permissions. Enabling full mode therefore makes the configured synthetic
-dataset publicly reachable and may permit unauthenticated changes through
-existing write endpoints. This configuration must remain limited to
-synthetic records. Do not use it for a live hospital database until a
-server-side authentication, authorization, and audit design is implemented
-and reviewed.
+The current sign-in role selector is client-side navigation, not authentication. The backend routes do not enforce per-user identity or role permissions. A publicly reachable API may therefore expose the configured dataset and available write endpoints. Do not use real patient or other confidential records until server-side authentication, authorization, audit logging, and institutional security/privacy review are implemented.
 
 ### API coverage boundary
 
-The full API restores patient directory, patient record, patient create and
-update, visits/LOS, billing summary/trends, workforce summary, inventory
-summary/movement reads, and model inference where the corresponding
-endpoints and data are available.
+The API currently supports patient directory, patient record, patient create and update, visits/LOS, billing summary/trends, workforce summary, inventory summary/movement reads, and model inference where the corresponding endpoints and data are available.
 
-Several operational interface workflows remain browser-session state:
-bed CRUD, shift-swap requests and decisions, pager availability, inventory
-create/edit/remove and movement logging, document metadata, and HR leave
-requests. Patient intake is still a validated form preview, and billing
-does not yet support bill editing or payment posting. Full API mode does
-not imply that these missing backend write endpoints have been created.
+Several operational interface workflows remain browser-session state: bed CRUD, shift-swap requests and decisions, pager availability, inventory create/edit/remove and movement logging, document metadata, and HR leave requests. Patient intake is still a validated form preview, and billing does not yet support bill editing or payment posting.
