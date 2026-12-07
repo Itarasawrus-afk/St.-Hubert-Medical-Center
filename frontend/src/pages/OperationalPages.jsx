@@ -103,16 +103,14 @@ export function Schedules({ role = "Administrator" }) {
   const [searchParams] = useSearchParams();
   const [department, setDepartment] = useState(searchParams.get("department") || "All departments");
   const [shift, setShift] = useState("All shifts");
-  const [shifts, setShifts] = useSessionState("st-hubert-schedule-assignments", demoShifts);
-  const [requests, setRequests] = useSessionState("st-hubert-shift-swap-requests", initialSwapRequests);
+  const [shifts, setShifts] = useSessionState("st-hubert-schedule-assignments-v2", demoShifts);
+  const [requests, setRequests] = useSessionState("st-hubert-shift-swap-requests-v2", initialSwapRequests);
   const [swapOpen, setSwapOpen] = useState(false);
   const [requestMessage, setRequestMessage] = useState("");
   const nursingStaff = demoStaff.filter((person) => /nurse/i.test(person.title));
   const [swapForm, setSwapForm] = useState({
     requester: nursingStaff[0]?.name || "",
     requestedWith: nursingStaff[1]?.name || "",
-    department: nursingStaff[0]?.department || "Cardiology",
-    shift: nursingStaff[0]?.shift || "Day",
     date: "",
     reason: "",
   });
@@ -134,9 +132,17 @@ export function Schedules({ role = "Administrator" }) {
     if (!canSubmitRequests || !nursingStaff.some((person) => person.name === swapForm.requester) ||
         !nursingStaff.some((person) => person.name === swapForm.requestedWith) ||
         swapForm.requester === swapForm.requestedWith) return;
+    const requesterShift = shifts.find((item) => item.staff === swapForm.requester && item.date === swapForm.date);
+    const counterpartShift = shifts.find((item) => item.staff === swapForm.requestedWith && item.date === swapForm.date);
+    if (!requesterShift || !counterpartShift) {
+      setRequestMessage("Both nurses must have a scheduled assignment on the selected date before a swap can be submitted.");
+      return;
+    }
     setRequests((current) => [{
       id: `SWAP-${Date.now()}`,
       ...swapForm,
+      department: requesterShift.department,
+      shift: requesterShift.shift,
       status: "Pending",
     }, ...current]);
     setRequestMessage("Shift-swap request submitted and is awaiting administrative review.");
@@ -229,7 +235,7 @@ export function Schedules({ role = "Administrator" }) {
         {swapOpen && canSubmitRequests && (
           <form className="ops-form-grid ops-shift-swap-form" onSubmit={submitSwap}>
             <label>Requesting Nursing Staff
-              <select value={swapForm.requester} onChange={(event) => setSwapForm((current) => ({ ...current, requester: event.target.value, department: nursingStaff.find((person) => person.name === event.target.value)?.department || current.department, shift: nursingStaff.find((person) => person.name === event.target.value)?.shift || current.shift }))}>
+              <select value={swapForm.requester} onChange={(event) => setSwapForm((current) => ({ ...current, requester: event.target.value }))}>
                 {nursingStaff.map((person) => <option key={person.id} value={person.name}>{person.name}</option>)}
               </select>
             </label>
@@ -238,21 +244,12 @@ export function Schedules({ role = "Administrator" }) {
                 {nursingStaff.filter((person) => person.name !== swapForm.requester).map((person) => <option key={person.id} value={person.name}>{person.name}</option>)}
               </select>
             </label>
-            <label>Department
-              <select value={swapForm.department} onChange={(event) => setSwapForm((current) => ({ ...current, department: event.target.value }))}>
-                {demoDepartments.map((item) => <option key={item.id}>{item.name}</option>)}
-              </select>
-            </label>
-            <label>Shift
-              <select value={swapForm.shift} onChange={(event) => setSwapForm((current) => ({ ...current, shift: event.target.value }))}>
-                <option>Day</option><option>Night</option>
-              </select>
-            </label>
             <label>Requested Date
               <input type="date" min={new Date().toISOString().slice(0, 10)} required value={swapForm.date} onChange={(event) => setSwapForm((current) => ({ ...current, date: event.target.value }))} />
             </label>
             <label>Reason
               <input maxLength={180} required value={swapForm.reason} onChange={(event) => setSwapForm((current) => ({ ...current, reason: event.target.value }))} />
+              <small className="ops-field-help">Both selected nurses must already have a scheduled shift on this date.</small>
             </label>
             <div className="ops-form-full ops-form-actions">
               <button className="primary-button" type="submit" disabled={!swapForm.requester || !swapForm.requestedWith || swapForm.requester === swapForm.requestedWith}>Submit Request</button>
