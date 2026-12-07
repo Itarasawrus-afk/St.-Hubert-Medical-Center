@@ -4172,3 +4172,33 @@ table {
     min-width: 0;
   }
 }
+
+/* Final iOS Safari sizing correction for Patient Flow date fields. */
+@media (max-width: 700px) {
+  form.filter-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  form.filter-grid > .form-group {
+    box-sizing: border-box;
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  form.filter-grid > .form-group input[type="date"] {
+    box-sizing: border-box;
+    inline-size: 100%;
+    width: 100%;
+    max-inline-size: 100%;
+    max-width: 100%;
+    min-inline-size: 0;
+    min-width: 0;
+    flex: 0 1 100%;
+  }
+}
