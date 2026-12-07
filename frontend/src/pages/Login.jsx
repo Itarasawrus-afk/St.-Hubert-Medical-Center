@@ -115,7 +115,7 @@ export default function Login({ onDemoAccess, publicAggregate }) {
             <span className="login-mobile-brand-icon"><Building2 size={19} /></span>
             ST. HUBERT MEDICAL CENTER
           </span>
-          <span className="login-demo-label"><span /> PORTAL ACCESS</span>
+          <span className="login-demo-label"><span /> Portal Access</span>
         </div>
 
         <div className="login-card">
@@ -133,7 +133,7 @@ export default function Login({ onDemoAccess, publicAggregate }) {
                 <strong>Select Your Role</strong>
                 <span>Choose the access level for this&nbsp;session.</span>
               </div>
-              <span className="login-access-status">ACCESS</span>
+              <span className="login-access-status">Access</span>
             </div>
 
             <div className="login-role-field">
