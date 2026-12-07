@@ -64,6 +64,31 @@ class PatientCreate(BaseModel):
     national_id_number: Optional[str] = Field(default=None, max_length=100)
     national_id_expiry: Optional[date] = None
 
+    @field_validator(
+        "first_name", "last_name", "middle_name",
+        "emergency_first_name", "emergency_middle_name", "emergency_last_name"
+    )
+    @classmethod
+    def validate_person_names(cls, value):
+        if value is None:
+            return value
+        value = value.strip()
+        if value and not all(
+            character.isalpha() or character in " .'-"
+            for character in value
+        ):
+            raise ValueError("Names may contain letters, spaces, periods, apostrophes, and hyphens only.")
+        if value and not value[0].isalpha():
+            raise ValueError("Names must begin with a letter.")
+        return value or None
+
+    @field_validator("date_of_birth")
+    @classmethod
+    def validate_date_of_birth(cls, value):
+        if value is not None and value > date.today():
+            raise ValueError("Date of birth cannot be in the future.")
+        return value
+
     @field_validator("marital_status")
     @classmethod
     def validate_marital_status(cls, value):
