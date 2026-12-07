@@ -69,11 +69,22 @@ export default function Billing({ publicAggregate = false }) {
         api.billingTrends(start, end, { force: true }),
       ]);
 
-      if (publicAggregate && (!summaryResponse.success || !trendsResponse.success)) {
-        throw new Error("Billing data is unavailable in this snapshot.");
+      if (!summaryResponse?.success || !trendsResponse?.success) {
+        throw new Error("The billing service returned an unsuccessful response.");
       }
+      if (!Array.isArray(trendsResponse.data)) {
+        throw new Error("The billing trends response has an unexpected format.");
+      }
+      if (
+        summaryResponse.data !== null &&
+        summaryResponse.data !== undefined &&
+        (typeof summaryResponse.data !== "object" || Array.isArray(summaryResponse.data))
+      ) {
+        throw new Error("The billing summary response has an unexpected format.");
+      }
+
       setSummary(summaryResponse.data || {});
-      setTrends(trendsResponse.data || []);
+      setTrends(trendsResponse.data);
       setCurrentPage(1);
     } catch (e) {
       setError(e.message || "Unable to load billing information.");
