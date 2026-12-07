@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Building2, HeartPulse, ShieldCheck } from "lucide-react";
+import { ArrowRight, HeartPulse, ShieldCheck } from "lucide-react";
 
 const ROLE_DESCRIPTIONS = {
   Administrator: "Access all available administration, clinical, finance, and support modules.",
@@ -16,13 +16,7 @@ export default function Login({ onDemoAccess, publicAggregate }) {
         <div className="login-showcase-glow" aria-hidden="true" />
 
         <div className="login-brand">
-          <div className="login-brand-mark">
-            <Building2 size={23} strokeWidth={1.8} />
-          </div>
-          <div>
-            <strong>ST. HUBERT</strong>
-            <span>MEDICAL CENTER</span>
-          </div>
+          <img src="/logo-horizontal-light.svg" alt="St. Hubert Medical Center" />
         </div>
 
         <div className="login-showcase-copy">
@@ -112,8 +106,7 @@ export default function Login({ onDemoAccess, publicAggregate }) {
       <section className="login-panel">
         <div className="login-panel-top">
           <span className="login-mobile-brand">
-            <span className="login-mobile-brand-icon"><Building2 size={19} /></span>
-            ST. HUBERT MEDICAL CENTER
+            <img src="/logo-horizontal.svg" alt="St. Hubert Medical Center" />
           </span>
           <span className="login-demo-label"><span /> Portal Access</span>
         </div>
