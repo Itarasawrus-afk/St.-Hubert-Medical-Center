@@ -2124,6 +2124,30 @@ tbody tr:hover {
   align-items: start;
 }
 
+.hr-admin-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ops-table-subtext {
+  display: block;
+  margin-top: 4px;
+  color: #71847a;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.ops-form-stack textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 9px 10px;
+  border: 1px solid #dce6df;
+  border-radius: 8px;
+  color: #24382d;
+  font: inherit;
+  resize: vertical;
+}
+
 .ops-filter-row {
   display: flex;
   align-items: flex-end;
