@@ -24,7 +24,7 @@ The frontend API base defaults to same-origin `/api/v1` in production. The deplo
 
 ## Existing Backend and Database
 
-The existing FastAPI service and its reverse-proxy configuration should remain as configured by the project owner and deployment administrator. Do not run the removed `enable_full_api.py` script, and do not manually replace Nginx locations to change API publication mode.
+The existing FastAPI service and its reverse-proxy configuration should remain as configured by the project owner and deployment administrator. Do not run any separate Nginx activation procedure or manually replace the live API route.
 
 The application is intended to use the approved synthetic project dataset only. Keep database credentials and connection files outside the repository. Do not connect the public application to a live hospital database or any database containing real patient information.
 
