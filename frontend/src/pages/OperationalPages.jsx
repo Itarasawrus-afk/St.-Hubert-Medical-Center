@@ -644,85 +644,163 @@ export function PatientIntake() {
   const earliestBirth = new Date(today.getFullYear() - 100, today.getMonth(), today.getDate());
   const earliestBirthString = `${earliestBirth.getFullYear()}-${String(earliestBirth.getMonth()+1).padStart(2,"0")}-${String(earliestBirth.getDate()).padStart(2,"0")}`;
   const [form, setForm] = useState({
-    firstName: "", lastName: "", birthDate: "", language: "English",
-    emergencyContactName: "", emergencyContactNumber: "",
-    triage: "Routine", department: "Emergency",
+    firstName: "", middleName: "", lastName: "", birthDate: "",
+    gender: "", contactNumber: "", emailAddress: "",
+    emergencyFirstName: "", emergencyLastName: "", emergencyContactNumber: "",
   });
+  const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   function update(event) {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+    const { name, value } = event.target;
+    const nameFields = new Set(["firstName", "middleName", "lastName", "emergencyFirstName", "emergencyLastName"]);
+    const nextValue = nameFields.has(name)
+      ? value.replace(/[^\\p{L} .'-]/gu, "").slice(0, 50)
+      : value;
+    setForm((current) => ({ ...current, [name]: nextValue }));
     setSubmitted(false);
     setError("");
+    setSuccessMessage("");
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     setError("");
-    if (form.birthDate < earliestBirthString || form.birthDate > todayString) {
+    setSuccessMessage("");
+    const requiredNames = [form.firstName, form.lastName];
+    if (requiredNames.some((value) => !/^[\\p{L}][\\p{L} .'-]{0,49}$/u.test(value.trim()))) {
+      setError("First and last names must contain letters only, with spaces, periods, apostrophes, or hyphens allowed.");
+      return;
+    }
+    if ([form.middleName, form.emergencyFirstName, form.emergencyLastName].some(
+      (value) => value && !/^[\\p{L}][\\p{L} .'-]{0,49}$/u.test(value.trim())
+    )) {
+      setError("Names must contain letters only, with spaces, periods, apostrophes, or hyphens allowed.");
+      return;
+    }
+    if (!form.birthDate || form.birthDate < earliestBirthString || form.birthDate > todayString) {
       setError("Date of birth must be within the last 100 years and cannot be in the future.");
       return;
     }
-    if (form.emergencyContactNumber && !/^[0-9+()\- ]{7,30}$/.test(form.emergencyContactNumber)) {
+    if (form.contactNumber && !/^[0-9+()\\- ]{7,30}$/.test(form.contactNumber)) {
+      setError("Enter a valid contact number using 7 to 30 digits or permitted phone characters.");
+      return;
+    }
+    if (form.emergencyContactNumber && !/^[0-9+()\\- ]{7,30}$/.test(form.emergencyContactNumber)) {
       setError("Enter a valid emergency contact number using 7 to 30 digits or permitted phone characters.");
       return;
     }
-    if (form.emergencyContactName && !/^[\p{L} .'-]{2,100}$/u.test(form.emergencyContactName.trim())) {
-      setError("Enter a valid emergency contact name.");
+    if (form.emailAddress && (form.emailAddress.length > 150 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(form.emailAddress))) {
+      setError("Enter a valid email address (maximum 150 characters).");
       return;
     }
-    if (Boolean(form.emergencyContactName) !== Boolean(form.emergencyContactNumber)) {
-      setError("Enter both the emergency contact name and contact number, or leave both blank.");
+    if (Boolean(form.emergencyFirstName || form.emergencyLastName) !== Boolean(form.emergencyContactNumber)) {
+      setError("Enter an emergency contact name and number together, or leave all emergency contact fields blank.");
       return;
     }
-    setSubmitted(true);
+    if (Boolean(form.emergencyFirstName) !== Boolean(form.emergencyLastName)) {
+      setError("Enter both the emergency contact first and last name.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        first_name: form.firstName.trim(),
+        middle_name: form.middleName.trim() || null,
+        last_name: form.lastName.trim(),
+        date_of_birth: form.birthDate,
+        gender_code: form.gender === "" ? null : Number(form.gender),
+        contact_number: form.contactNumber.trim() || null,
+        email_address: form.emailAddress.trim() || null,
+        emergency_first_name: form.emergencyFirstName.trim() || null,
+        emergency_last_name: form.emergencyLastName.trim() || null,
+        emergency_contact_number: form.emergencyContactNumber.trim() || null,
+      };
+      const response = await api.createPatient(payload);
+      const patientId = response?.data?.patient_id;
+      setSubmitted(true);
+      setSuccessMessage(patientId
+        ? `Patient registered successfully. Patient ID: ${patientId}`
+        : "Patient registered successfully.");
+      setForm({
+        firstName: "", middleName: "", lastName: "", birthDate: "",
+        gender: "", contactNumber: "", emailAddress: "",
+        emergencyFirstName: "", emergencyLastName: "", emergencyContactNumber: "",
+      });
+    } catch (requestError) {
+      setError(requestError.message || "Patient registration failed. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="Patient Services · Registration" title="Patient Intake" subtitle="Capture the initial demographic and triage details for an intake review." />
+      <PageIntro eyebrow="Patient Services · Registration" title="Patient Intake" subtitle="Enter patient demographic details to register a new patient record in the connected database." />
       <div className="ops-two-column ops-intake-layout">
-        <Panel title="Registration Details" subtitle="Complete the required fields.">
+        <Panel title="Registration Details" subtitle="Required fields are marked. Name fields accept letters only.">
           <form className="ops-form-grid" onSubmit={submit}>
-            <label>First Name<input name="firstName" required maxLength={50} value={form.firstName} onChange={update}/></label>
-            <label>Last Name<input name="lastName" required maxLength={50} value={form.lastName} onChange={update}/></label>
-            <label>Date of Birth
-              <input name="birthDate" required type="date" min={earliestBirthString} max={todayString} value={form.birthDate} onChange={update}/>
-              <small className="ops-field-help">Birth date must be within the last 100 years.</small>
+            <label>First Name *
+              <input name="firstName" required maxLength={50} pattern="[\\p{L}][\\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." autoComplete="given-name" value={form.firstName} onChange={update}/>
             </label>
-            <label>Preferred Language<select name="language" value={form.language} onChange={update}><option>English</option><option>Filipino</option><option>Other</option></select></label>
-            <label>Emergency Contact Name
-              <input name="emergencyContactName" maxLength={100} pattern="[A-Za-zÀ-ž .'-]{2,100}" value={form.emergencyContactName} onChange={update}/>
+            <label>Middle Name
+              <input name="middleName" maxLength={50} pattern="[\\p{L}][\\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." autoComplete="additional-name" value={form.middleName} onChange={update}/>
+            </label>
+            <label>Last Name *
+              <input name="lastName" required maxLength={50} pattern="[\\p{L}][\\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." autoComplete="family-name" value={form.lastName} onChange={update}/>
+            </label>
+            <label>Date of Birth *
+              <input name="birthDate" required type="date" min={earliestBirthString} max={todayString} value={form.birthDate} onChange={update}/>
+              <small className="ops-field-help">Future dates are not allowed.</small>
+            </label>
+            <label>Gender
+              <select name="gender" value={form.gender} onChange={update}>
+                <option value="">Not specified</option><option value="0">Male</option><option value="1">Female</option><option value="2">Other</option>
+              </select>
+            </label>
+            <label>Contact Number
+              <input name="contactNumber" type="tel" minLength={7} maxLength={30} pattern="[0-9+()\\- ]{7,30}" autoComplete="tel" value={form.contactNumber} onChange={update}/>
+            </label>
+            <label>Email Address
+              <input name="emailAddress" type="email" maxLength={150} autoComplete="email" value={form.emailAddress} onChange={update}/>
+            </label>
+            <label>Emergency Contact First Name
+              <input name="emergencyFirstName" maxLength={50} pattern="[\\p{L}][\\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." value={form.emergencyFirstName} onChange={update}/>
+            </label>
+            <label>Emergency Contact Last Name
+              <input name="emergencyLastName" maxLength={50} pattern="[\\p{L}][\\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." value={form.emergencyLastName} onChange={update}/>
             </label>
             <label>Emergency Contact Number
-              <input name="emergencyContactNumber" type="tel" minLength={7} maxLength={30} pattern="[0-9+()\- ]{7,30}" value={form.emergencyContactNumber} onChange={update}/>
+              <input name="emergencyContactNumber" type="tel" minLength={7} maxLength={30} pattern="[0-9+()\\- ]{7,30}" value={form.emergencyContactNumber} onChange={update}/>
             </label>
-            <label>Triage Priority<select name="triage" value={form.triage} onChange={update}><option>Routine</option><option>Urgent</option><option>Emergency</option></select></label>
-            <label>Initial Department<select name="department" value={form.department} onChange={update}>{demoDepartments.slice(0,5).map((department) => <option key={department.id}>{department.name}</option>)}</select></label>
             {error && <p className="error-message ops-form-full" role="alert">{error}</p>}
-            <div className="ops-form-full ops-form-actions"><button className="primary-button" type="submit"><Check size={15}/> Review Intake</button></div>
+            <div className="ops-form-full ops-form-actions">
+              <button className="primary-button" type="submit" disabled={saving}>{saving ? "Registering Patient…" : <><Check size={15}/> Register Patient</>}</button>
+            </div>
           </form>
-          {submitted && <p className="ops-inline-success" role="status"><Check size={15}/> Intake details validated and ready for authorized registration review.</p>}
+          {successMessage && <p className="ops-inline-success" role="status"><Check size={15}/>{successMessage}</p>}
+          {submitted && <p className="ops-field-help" role="status">The patient record was saved by the Patient API.</p>}
         </Panel>
         <div className="page-stack">
           <Panel title="Intake Summary" subtitle="Review the information entered above.">
             <div className="ops-summary-list">
-              <div><span>Patient Name</span><strong>{[form.firstName, form.lastName].filter(Boolean).join(" ") || "Not Entered"}</strong></div>
+              <div><span>Patient Name</span><strong>{[form.firstName, form.middleName, form.lastName].filter(Boolean).join(" ") || "Not Entered"}</strong></div>
               <div><span>Date of Birth</span><strong>{form.birthDate || "Not Entered"}</strong></div>
-              <div><span>Triage Priority</span><strong>{form.triage}</strong></div>
-              <div><span>Initial Department</span><strong>{form.department}</strong></div>
-              <div><span>Emergency Contact</span><strong>{form.emergencyContactName || "Not Provided"}</strong></div>
-              <div><span>Contact Number</span><strong>{form.emergencyContactNumber || "Not Provided"}</strong></div>
+              <div><span>Gender</span><strong>{form.gender === "" ? "Not Specified" : ["Male", "Female", "Other"][Number(form.gender)]}</strong></div>
+              <div><span>Contact Number</span><strong>{form.contactNumber || "Not Provided"}</strong></div>
+              <div><span>Email Address</span><strong>{form.emailAddress || "Not Provided"}</strong></div>
+              <div><span>Emergency Contact</span><strong>{[form.emergencyFirstName, form.emergencyLastName].filter(Boolean).join(" ") || "Not Provided"}</strong></div>
+              <div><span>Emergency Number</span><strong>{form.emergencyContactNumber || "Not Provided"}</strong></div>
             </div>
           </Panel>
-          <div className="ops-reference-callout"><ShieldCheck size={18}/><span>Intake review does not create a patient or admission record. Patient registration and bed allocation require an authenticated backend workflow.</span></div>
         </div>
       </div>
     </div>
   );
 }
-
 
 export function PagerHub({ role = "Hospital Staff" }) {
   const [searchParams] = useSearchParams();
