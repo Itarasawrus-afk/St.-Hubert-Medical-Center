@@ -2,8 +2,7 @@
 
 This directory contains the static frontend build script and the output location used by the repository's deployment workflow.
 
-- `build.sh` installs the frontend dependencies from `frontend/package-lock.json`, builds the frontend in full API mode, and copies the generated files into `deploy/site/`.
-- `public-dashboard/enable_full_api.py` is an operator-run EC2 script that replaces the legacy aggregate/maintenance Nginx API routes with a guarded loopback FastAPI proxy.
+- `build.sh` installs the frontend dependencies from `frontend/package-lock.json`, builds the frontend against the existing `/api/v1` service, and copies the generated files into `deploy/site/`.
 - `site/` is the generated static-site output directory. It is recreated by the build script and should contain only files intended for public static hosting.
 - `migrations/`, when present, contains numbered SQL migration and verification pairs consumed by the workflow's migration-validation stage.
 
