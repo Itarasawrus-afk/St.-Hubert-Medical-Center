@@ -58,6 +58,15 @@ function formatDate(value) {
     .replace(/\.\d+$/, "");
 }
 
+function getLocalToday() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
 
 // ============================================================
 // PATIENT FLOW PAGE
@@ -76,10 +85,11 @@ export default function PatientFlow({ publicAggregate = false }) {
 
   const [filterOptions, setFilterOptions] = useState({
     minimum_admission_date: "",
-    maximum_admission_date: "",
     visit_types: [],
     statuses: []
   });
+
+  const today = getLocalToday();
 
 
   // ----------------------------------------------------------
@@ -185,7 +195,6 @@ export default function PatientFlow({ publicAggregate = false }) {
       if (filterResponse) {
         setFilterOptions({
           minimum_admission_date: filterResponse.data.minimum_admission_date || "",
-          maximum_admission_date: filterResponse.data.maximum_admission_date || "",
           visit_types: filterResponse.data.visit_types || [],
           statuses: filterResponse.data.statuses || []
         });
@@ -261,13 +270,18 @@ export default function PatientFlow({ publicAggregate = false }) {
     event.preventDefault();
 
     if (
-      filters.start_date &&
-      filters.end_date &&
-      filters.start_date > filters.end_date
+      (filters.start_date && filterOptions.minimum_admission_date &&
+        filters.start_date < filterOptions.minimum_admission_date) ||
+      (filters.end_date && filterOptions.minimum_admission_date &&
+        filters.end_date < filterOptions.minimum_admission_date) ||
+      (filters.start_date && filters.start_date > today) ||
+      (filters.end_date && filters.end_date > today) ||
+      (filters.start_date && filters.end_date &&
+        filters.start_date > filters.end_date)
     ) {
 
       setError(
-        "Admission date from cannot be later than admission date to."
+        "Select dates within the available database range and no later than today. Admission date from must not be later than admission date to."
       );
 
       return;
@@ -406,10 +420,6 @@ export default function PatientFlow({ publicAggregate = false }) {
           value={los?.stays_over_30_days == null ? "—" : <>{formatNumber(los.stays_over_30_days)} <span className="metric-unit">visits</span></>}
         />
 
-        <MetricCard
-          label="Visits Over 90 Days"
-          value={los?.stays_over_90_days == null ? "—" : <>{formatNumber(los.stays_over_90_days)} <span className="metric-unit">visits</span></>}
-        />
       </div>
 
 
@@ -514,7 +524,7 @@ export default function PatientFlow({ publicAggregate = false }) {
                 id="start-date"
                 type="date"
                 min={filterOptions.minimum_admission_date || undefined}
-                max={filterOptions.maximum_admission_date || undefined}
+                max={today}
                 value={filters.start_date}
                 onChange={(event) =>
                   updateFilter("start_date", event.target.value)
@@ -536,7 +546,7 @@ export default function PatientFlow({ publicAggregate = false }) {
                 id="end-date"
                 type="date"
                 min={filterOptions.minimum_admission_date || undefined}
-                max={filterOptions.maximum_admission_date || undefined}
+                max={today}
                 value={filters.end_date}
                 onChange={(event) =>
                   updateFilter("end_date", event.target.value)
