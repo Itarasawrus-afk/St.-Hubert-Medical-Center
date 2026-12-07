@@ -188,7 +188,7 @@ export default function Dashboard({ publicAggregate = false }) {
               value={chartRange}
               onChange={(event) => setChartRange(event.target.value)}
             >
-              {!publicAggregate && <option value="weekly">Weekly · Last 12 Weeks</option>}
+              <option value="weekly">Weekly · Last 12 Weeks</option>
               <option value="monthly">Monthly · Last 12 Months</option>
               <option value="6months">Last 6 Months</option>
               <option value="1year">Last 1 Year</option>
@@ -236,7 +236,7 @@ export default function Dashboard({ publicAggregate = false }) {
         </div>
 
         <Panel
-          title="Length Of Stay"
+          title="Length of Stay"
           subtitle="Source-derived visit duration"
         >
 
