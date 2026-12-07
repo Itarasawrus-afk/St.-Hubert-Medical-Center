@@ -116,7 +116,7 @@ const NAVIGATION_GROUPS = [
   {
     label: "CLINICAL OPERATIONS",
     items: [
-      { label: "Patient Flow & LOS", path: "/flow", icon: Activity },
+      { label: "Patient Flow & Length of Stay", path: "/flow", icon: Activity },
       { label: "Bed Management", path: "/beds", icon: BedDouble },
       { label: "Clinical Risk & Workflow", path: "/risk", icon: Brain },
       { label: "Patient Directory", path: "/patients", icon: Users },
@@ -149,7 +149,7 @@ const NAVIGATION_GROUPS = [
 
 const PAGE_TITLES = {
   "/": "Executive BI Dashboard",
-  "/flow": "Patient Flow & LOS",
+  "/flow": "Patient Flow & Length of Stay",
   "/beds": "Bed Management",
   "/risk": "Clinical Risk & Workflow",
   "/patients": "Patient Directory",
