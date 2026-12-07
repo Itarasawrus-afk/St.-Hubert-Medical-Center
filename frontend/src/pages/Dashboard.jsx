@@ -24,6 +24,7 @@ import MetricCard from "../components/MetricCard";
 import Panel from "../components/Panel";
 import { Loading, ErrorState, EmptyState } from "../components/State";
 import { groupPatientFlow } from "../utils/analytics";
+import { demoBeds } from "../demoOperations";
 
 
 export default function Dashboard({ publicAggregate = false }) {
@@ -33,6 +34,14 @@ export default function Dashboard({ publicAggregate = false }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [chartRange, setChartRange] = useState("monthly");
+  const [bedRegister] = useState(() => {
+    try {
+      const stored = window.sessionStorage.getItem("st-hubert-bed-register");
+      return stored ? JSON.parse(stored) : demoBeds;
+    } catch {
+      return demoBeds;
+    }
+  });
 
   const load = useCallback(async (force = false) => {
     if (force) {
@@ -109,6 +118,24 @@ export default function Dashboard({ publicAggregate = false }) {
     publicAggregate && value == null ? "—" : Number(value || 0).toLocaleString();
 
   const los = data?.los || {};
+  const bedCounts = {
+    occupied: bedRegister.filter((bed) => bed.status === "Occupied").length,
+    ready: bedRegister.filter((bed) => bed.status === "Ready").length,
+    cleaning: bedRegister.filter((bed) => bed.status === "Cleaning").length,
+    reserved: bedRegister.filter((bed) => bed.status === "Reserved").length,
+    total: bedRegister.length,
+  };
+  const bedUnits = [...new Set(bedRegister.map((bed) => bed.unit))].map((name) => {
+    const unitBeds = bedRegister.filter((bed) => bed.unit === name);
+    return {
+      name,
+      occupied: unitBeds.filter((bed) => bed.status === "Occupied").length,
+      ready: unitBeds.filter((bed) => bed.status === "Ready").length,
+      cleaning: unitBeds.filter((bed) => bed.status === "Cleaning").length,
+      reserved: unitBeds.filter((bed) => bed.status === "Reserved").length,
+      total: unitBeds.length,
+    };
+  });
 
   return (
     <div className="page-stack">
@@ -280,6 +307,54 @@ export default function Dashboard({ publicAggregate = false }) {
         </Panel>
 
       </div>
+
+
+      {/* BED MANAGEMENT · SYNTHETIC DEMONSTRATION DATA */}
+      {!publicAggregate && (
+        <Panel
+          title="Bed Management"
+          subtitle="Demonstration bed-status summary from the Bed Management register."
+        >
+          <div className="notice" role="note">
+            <BedDouble size={17} />
+            <span>
+              <strong>Synthetic demonstration data:</strong> These bed records,
+              room assignments, statuses, and unit counts are manually created
+              sample data. They are not contained in the original dataset, are
+              not sourced from the hospital EHR, and do not represent live bed
+              availability. Do not use them for actual patient placement or
+              operational decisions.
+            </span>
+          </div>
+          <div className="metric-grid four">
+            <MetricCard label="Occupied Beds" value={bedCounts.occupied} detail="Synthetic sample records" />
+            <MetricCard label="Ready for Placement" value={bedCounts.ready} detail="Synthetic sample records" />
+            <MetricCard label="Cleaning" value={bedCounts.cleaning} detail="Synthetic sample records" />
+            <MetricCard label="Reserved" value={bedCounts.reserved} detail="Synthetic sample records" />
+          </div>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Clinical Unit</th><th>Occupied</th><th>Ready</th><th>Cleaning</th><th>Reserved</th><th>Total Beds</th></tr>
+              </thead>
+              <tbody>
+                {bedUnits.map((item) => (
+                  <tr key={item.name}>
+                    <td><strong>{item.name}</strong></td>
+                    <td>{item.occupied}</td><td>{item.ready}</td><td>{item.cleaning}</td>
+                    <td>{item.reserved}</td><td>{item.total}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td><strong>Total</strong></td>
+                  <td>{bedCounts.occupied}</td><td>{bedCounts.ready}</td><td>{bedCounts.cleaning}</td>
+                  <td>{bedCounts.reserved}</td><td>{bedCounts.total}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
 
       {/* DATA LIMITATION NOTICE */}
 
