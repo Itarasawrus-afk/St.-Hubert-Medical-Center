@@ -618,7 +618,7 @@ export function Formulary() {
       <Panel title="Medication Directory" subtitle="Search by medication, formulary code, class, or protocol reference.">
         <div className="ops-filter-row">
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search formulary..." /></label>
-          <label>Formulary Status<select value={status} onChange={(event) => setStatus(event.target.value)}><option>All Statuses</option><option>Approved</option><option>Under Review</option><option>Restricted</option></select></label>
+          <label>Formulary Status<select value={status} onChange={(event) => setStatus(event.target.value)}><option value="All statuses">All Statuses</option><option value="Approved">Approved</option><option value="Under review">Under Review</option><option value="Restricted">Restricted</option></select></label>
         </div>
         {rows.length ? <div className="table-scroll"><table><thead><tr><th>Medication</th><th>Formulary Code</th><th>Strength & Form</th><th>Class</th><th>Protocol Reference</th><th>Status</th><th>Last Review</th></tr></thead><tbody>{rows.map((item) => <tr key={item.code}><td><strong>{item.name}</strong></td><td><span className="ops-code">{item.code}</span></td><td>{item.strength} · {item.form}</td><td>{item.category}</td><td><span className="ops-code">{item.protocol}</span></td><td><StatusTag tone={item.status === "Approved" ? "success" : item.status === "Restricted" ? "danger" : "warning"}>{item.status}</StatusTag></td><td>{item.review}</td></tr>)}</tbody></table></div> : <EmptySearch />}
       </Panel>
