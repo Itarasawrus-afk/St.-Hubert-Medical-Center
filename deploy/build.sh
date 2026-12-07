@@ -10,7 +10,7 @@ cd "$FRONTEND_DIR"
 npm ci
 
 echo "Building production frontend..."
-VITE_PUBLIC_AGGREGATE=1 npm run build
+VITE_PUBLIC_AGGREGATE=0 npm run build
 
 echo "Preparing deployment package..."
 rm -rf "$OUTPUT_DIR"
