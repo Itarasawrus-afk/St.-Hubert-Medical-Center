@@ -104,7 +104,7 @@ export default function ClinicalRisk() {
     const { name } = event.target;
     let { value } = event.target;
     if (name === "AGE_AT_VISIT") {
-      value = value.replace(/\\D/g, "");
+      value = value.replace(/\D/g, "");
       if (value !== "" && Number(value) > 120) value = "120";
     }
     if (name === "ADMISSION_HOUR" && value) {
