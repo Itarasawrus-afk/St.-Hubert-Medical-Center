@@ -254,7 +254,7 @@ function PatientRecord({ patientId, demo }) {
       <div className="page-stack">
         <div className="page-title-row">
           <div>
-            <p className="eyebrow">PATIENT RECORD</p>
+            <p className="eyebrow">Patient Record</p>
             <h1>Patient Record Unavailable</h1>
             
           </div>
@@ -452,7 +452,7 @@ function PatientRecord({ patientId, demo }) {
               </label>
 
               <label>
-                Date Of Birth
+                Date of Birth
                 <input
                   type="date"
                   name="date_of_birth"
@@ -545,7 +545,7 @@ function PatientRecord({ patientId, demo }) {
         </div>
 
         <div className="metric-card">
-          <span className="metric-label">Date Of Birth</span>
+          <span className="metric-label">Date of Birth</span>
           <div className="metric-value compact">
             {patient.DT_BRT || "—"}
           </div>
@@ -641,7 +641,7 @@ function PatientRecord({ patientId, demo }) {
                 <th>Visit ID</th>
                 <th>Admission</th>
                 <th>Exit</th>
-                <th>Visit type</th>
+                <th>Visit Type</th>
                 <th>Status</th>
                 <th>Room</th>
               </tr>
