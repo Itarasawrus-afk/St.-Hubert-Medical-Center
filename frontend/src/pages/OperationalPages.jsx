@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   BookOpen,
   CalendarDays,
@@ -849,7 +849,7 @@ export function HrPayroll() {
 }
 
 
-export function Workforce({ publicAggregate = false }) {
+export function Workforce({ role = "Administrator", publicAggregate = false }) {
   const [summary, setSummary] = useState(null);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(!publicAggregate);
@@ -883,22 +883,11 @@ export function Workforce({ publicAggregate = false }) {
     return () => { active = false; };
   }, [publicAggregate]);
 
-  if (publicAggregate) {
-    return (
-      <div className="page-stack ops-page">
-        <PageIntro eyebrow="HUMAN CAPITAL · ANALYTICS" title="Workforce Management" subtitle="Workforce reporting and department distribution." />
-        <div className="ops-reference-callout">
-          <ShieldCheck size={18}/>
-          <span>Workforce records are not included in the public aggregate release. The private Workforce API must be available before live department figures can be displayed.</span>
-        </div>
-      </div>
-    );
-  }
-
   if (loading) return <Loading />;
   if (error) return <ErrorState message={error} />;
 
   const currency = (value) => Number(value || 0).toLocaleString("en-PH", { maximumFractionDigits: 0 });
+  const canViewPayroll = role === "Administrator" || role === "Management";
   const totalStaff = Number(summary?.total_department_staff_members ?? 0);
   const staffRecords = Number(summary?.total_staff_records ?? 0);
   const departmentsCount = Number(summary?.total_departments ?? departments.length);
@@ -906,24 +895,24 @@ export function Workforce({ publicAggregate = false }) {
   return (
     <div className="page-stack ops-page">
       <PageIntro eyebrow="HUMAN CAPITAL · ANALYTICS" title="Workforce Management" subtitle="Monitor department structure, staffing totals, and reported payroll aggregates." />
-      <div className="metric-grid four">
+      <div className={`metric-grid ${canViewPayroll ? "four" : "three"}`}>
         <MetricCard label="Distinct Staff Members" value={formatCount(totalStaff)} detail="Summed departmental headcount" />
         <MetricCard label="Staff Records" value={formatCount(staffRecords)} detail="Records represented in workforce views" />
         <MetricCard label="Departments" value={formatCount(departmentsCount)} detail="Departments in the workforce summary" />
-        <MetricCard label="Recorded Monthly Salary" value={currency(summary?.total_recorded_monthly_salary)} detail="Database-reported monthly salary aggregate" />
+        {canViewPayroll && <MetricCard label="Recorded Monthly Salary" value={currency(summary?.total_recorded_monthly_salary)} detail="Database-reported monthly salary aggregate" />}
       </div>
       <Panel title="Department Staffing Distribution" subtitle="Department-level counts returned by the workforce endpoint.">
         {departments.length ? (
           <div className="table-scroll">
             <table>
-              <thead><tr><th>Department</th><th>Location</th><th>Distinct Staff Members</th><th>Staff Records</th><th>Recorded Monthly Salary</th></tr></thead>
+              <thead><tr><th>Department</th><th>Location</th><th>Distinct Staff Members</th><th>Staff Records</th>{canViewPayroll && <th>Recorded Monthly Salary</th>}</tr></thead>
               <tbody>{departments.map((item) => (
                 <tr key={item.DEP_ID}>
                   <td><strong>{item.DEP_NAME}</strong></td>
                   <td>{item.DEP_LOC || "—"}</td>
                   <td>{formatCount(item.distinct_staff_members)}</td>
                   <td>{formatCount(item.staff_records)}</td>
-                  <td>{currency(item.sum_recorded_monthly_salary)}</td>
+                  {canViewPayroll && <td>{currency(item.sum_recorded_monthly_salary)}</td>}
                 </tr>
               ))}</tbody>
             </table>
@@ -934,7 +923,7 @@ export function Workforce({ publicAggregate = false }) {
         <div className="ops-summary-list">
           <div><span>Distinct Staff Members</span><strong>Count of distinct staff members per department, summed across departments.</strong></div>
           <div><span>Staff Records</span><strong>Number of workforce records represented in the reporting view.</strong></div>
-          <div><span>Monthly Salary Aggregate</span><strong>Sum of recorded monthly salaries as returned by the workforce view.</strong></div>
+          {canViewPayroll && <div><span>Monthly Salary Aggregate</span><strong>Sum of recorded monthly salaries as returned by the workforce view.</strong></div>}
         </div>
       </Panel>
       <div className="ops-reference-callout">
