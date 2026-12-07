@@ -1,12 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import Panel from "../components/Panel";
-import { Loading, ErrorState } from "../components/State";
-import demoPredictions from "../demoPredictions.json";
-
-function formatNumber(value) {
-  return Number(value || 0).toLocaleString();
-}
 
 const INITIAL_FEATURES = {
   AGE_AT_VISIT: "45",
@@ -15,16 +9,46 @@ const INITIAL_FEATURES = {
   ADMISSION_MONTH: "6",
   ADMISSION_WEEKDAY: "2",
   ADMISSION_HOUR: "10",
-  PRIOR_VISIT_COUNT: "1"
+  PRIOR_VISIT_COUNT: "1",
 };
+
+const NUMERIC_RULES = {
+  AGE_AT_VISIT: { label: "Age at Visit", min: 0, max: 120 },
+  ADMISSION_MONTH: { label: "Admission Month", min: 1, max: 12 },
+  ADMISSION_WEEKDAY: { label: "Admission Weekday", min: 0, max: 6 },
+  ADMISSION_HOUR: { label: "Admission Hour", min: 0, max: 23 },
+  PRIOR_VISIT_COUNT: { label: "Prior Visit Count", min: 0 },
+};
+
+function formatNumber(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toLocaleString() : "—";
+}
+
+function formatWholeDays(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.round(number).toLocaleString() : "—";
+}
+
+function formatPercent(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? `${(number * 100).toFixed(2)}%` : "—";
+}
+
+function formatDecision(value) {
+  const decision = Number(value);
+  if (decision === 1) return "1 · Subsequent Visit";
+  if (decision === 0) return "0 · No Subsequent Visit";
+  return "—";
+}
 
 function toNumberOrNull(value) {
   return value === "" ? null : Number(value);
 }
 
-export default function ClinicalRisk({ demo }) {
+export default function ClinicalRisk() {
   const [summary, setSummary] = useState(null);
-  const [error, setError] = useState("");
+  const [summaryError, setSummaryError] = useState("");
   const [modelStatus, setModelStatus] = useState(null);
   const [statusError, setStatusError] = useState("");
   const [features, setFeatures] = useState(INITIAL_FEATURES);
@@ -32,26 +56,25 @@ export default function ClinicalRisk({ demo }) {
   const [subsequentResult, setSubsequentResult] = useState(null);
   const [predictionError, setPredictionError] = useState("");
   const [predicting, setPredicting] = useState(false);
-  const [selectedCaseId, setSelectedCaseId] = useState(demoPredictions[0].id);
-  const [featuresEdited, setFeaturesEdited] = useState(false);
-  const demoCase = demoPredictions.find(({ id }) => id === selectedCaseId);
-  const shownFeatures = features;
 
   useEffect(() => {
     let active = true;
 
-    if (!demo) {
-      api.patientSummary()
-        .then((response) => {
-          if (!response.success) {
-            throw new Error("Unable to retrieve patient summary.");
-          }
-          if (active) setSummary(response.data);
-        })
-        .catch((err) => {
-          if (active) setError(err.message || "Unable to load clinical risk data.");
-        });
-    }
+    api.patientSummary()
+      .then((response) => {
+        if (!response.success) {
+          throw new Error("Unable to retrieve patient summary.");
+        }
+        if (active) {
+          setSummary(response.data || {});
+          setSummaryError("");
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setSummaryError(error.message || "Patient summary is unavailable.");
+        }
+      });
 
     api.xgboostStatus({ force: true })
       .then((response) => {
@@ -60,35 +83,52 @@ export default function ClinicalRisk({ demo }) {
           setStatusError("");
         }
       })
-      .catch((err) => {
-        if (active) setStatusError(err.message || "Prediction service is unavailable.");
+      .catch((error) => {
+        if (active) {
+          setStatusError(error.message || "Prediction service is unavailable.");
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [demo]);
+  }, []);
+
+  const modelsLoaded =
+    modelStatus?.success === true && modelStatus.status === "loaded";
 
   function updateFeature(event) {
     const { name, value } = event.target;
     setFeatures((current) => ({ ...current, [name]: value }));
-    setFeaturesEdited(true);
     setLosResult(null);
     setSubsequentResult(null);
+    setPredictionError("");
   }
 
   async function runPredictions(event) {
     event.preventDefault();
     setPredictionError("");
-    if (demo && !featuresEdited) {
-      setLosResult(demoCase.los);
-      setSubsequentResult(demoCase.subsequentVisit);
-      setPredictionError("");
-      return;
-    }
     setLosResult(null);
     setSubsequentResult(null);
-    setPredicting(true);
+
+    for (const [field, rule] of Object.entries(NUMERIC_RULES)) {
+      const rawValue = features[field];
+      if (rawValue === "") continue;
+
+      const value = Number(rawValue);
+      const isOutOfRange =
+        !Number.isFinite(value) ||
+        value < rule.min ||
+        (rule.max !== undefined && value > rule.max) ||
+        !Number.isInteger(value);
+
+      if (isOutOfRange) {
+        setPredictionError(
+          `${rule.label} must be a whole number between ${rule.min} and ${rule.max ?? "the allowed maximum"}.`
+        );
+        return;
+      }
+    }
 
     const payload = {
       AGE_AT_VISIT: toNumberOrNull(features.AGE_AT_VISIT),
@@ -97,27 +137,30 @@ export default function ClinicalRisk({ demo }) {
       ADMISSION_MONTH: toNumberOrNull(features.ADMISSION_MONTH),
       ADMISSION_WEEKDAY: toNumberOrNull(features.ADMISSION_WEEKDAY),
       ADMISSION_HOUR: toNumberOrNull(features.ADMISSION_HOUR),
-      PRIOR_VISIT_COUNT: toNumberOrNull(features.PRIOR_VISIT_COUNT)
+      PRIOR_VISIT_COUNT: toNumberOrNull(features.PRIOR_VISIT_COUNT),
     };
 
+    setPredicting(true);
     try {
       const [los, subsequent] = await Promise.all([
         api.predictXgboostLos(payload),
-        api.predictXgboostSubsequentVisit(payload)
+        api.predictXgboostSubsequentVisit(payload),
       ]);
+
+      if (!los?.success || !subsequent?.success) {
+        throw new Error("The prediction service returned an incomplete result.");
+      }
+
       setLosResult(los);
       setSubsequentResult(subsequent);
-    } catch (err) {
-      setPredictionError(err.message || "Unable to run research predictions.");
+    } catch (error) {
+      setPredictionError(
+        error.message || "Unable to run the model predictions."
+      );
     } finally {
       setPredicting(false);
     }
   }
-
-  if (!demo && error) return <ErrorState message={error} />;
-  if (!demo && !summary) return <Loading />;
-
-  const modelsLoaded = modelStatus?.success === true && modelStatus.status === "loaded";
 
   return (
     <div className="page-stack">
@@ -126,71 +169,78 @@ export default function ClinicalRisk({ demo }) {
           <p className="eyebrow">PREDICTIVE ANALYTICS</p>
           <h1>Clinical Risk & Prediction</h1>
           <p className="page-subtitle">
-            Explore length-of-stay estimates and 30-day subsequent-visit patterns from the project models.
+            Explore length-of-stay estimates and 30-day subsequent-visit model outputs.
           </p>
         </div>
       </div>
 
-      {!demo && <div className="metric-grid three">
-        <div className="metric-card">
-          <span className="metric-label">Eligible completed visits</span>
-          <div className="metric-value">
-            {formatNumber(summary.total_eligible_visits)}
+      {summary && (
+        <div className="metric-grid three">
+          <div className="metric-card">
+            <span className="metric-label">Eligible Completed Visits</span>
+            <div className="metric-value">
+              {formatNumber(summary.total_eligible_visits)}
+            </div>
+          </div>
+          <div className="metric-card">
+            <span className="metric-label">
+              Visits Followed by Another Visit Within 30 Days
+            </span>
+            <div className="metric-value">
+              {formatNumber(summary.total_subsequent_visits)}
+            </div>
+          </div>
+          <div className="metric-card">
+            <span className="metric-label">Overall Subsequent-Visit Rate</span>
+            <div className="metric-value">
+              {Number.isFinite(Number(summary.overall_visit_subsequent_rate))
+                ? `${Number(summary.overall_visit_subsequent_rate).toFixed(2)}%`
+                : "—"}
+            </div>
           </div>
         </div>
-        <div className="metric-card">
-          <span className="metric-label">
-            Visits followed by another visit within 30 days
-          </span>
-          <div className="metric-value">
-            {formatNumber(summary.total_subsequent_visits)}
-          </div>
+      )}
+
+      {summaryError && (
+        <div className="notice">
+          Historical summary metrics are unavailable. Prediction inputs remain available.
+          <span className="muted"> {summaryError}</span>
         </div>
-        <div className="metric-card">
-          <span className="metric-label">Overall subsequent-visit rate</span>
-          <div className="metric-value">
-            {Number(summary.overall_visit_subsequent_rate || 0).toFixed(2)}%
-          </div>
-        </div>
-      </div>}
+      )}
 
       <Panel
         title="XGBoost Model Status"
-        subtitle="Availability of the deployed inference service"
+        subtitle="Availability of the prediction service"
       >
-        {demo ? (
-          <div className="notice">
-            These research examples use precomputed outputs from the project’s two XGBoost models.
-          </div>
-        ) : modelsLoaded ? (
+        {modelsLoaded ? (
           <div className="notice">
             Both XGBoost models are loaded. Inference Format:{" "}
             <strong>{modelStatus.format?.toUpperCase() || "UBJSON"}</strong>.
-            Research-only restrictions remain active.
           </div>
         ) : (
           <div className="notice warning">
-            {statusError || "The model status endpoint has not confirmed that both models are loaded."}
+            {statusError || "The service has not yet confirmed that both models are loaded."}
           </div>
         )}
+
         <div className="empty-model">
           <div className="model-mark">LOS</div>
           <div>
-            <strong>Length-of-stay XGBoost regression</strong>
+            <strong>Length-of-Stay XGBoost Regression</strong>
             <p>
-              The API returns a predicted length of stay in days. The
-              previously reported Random Forest MAE was 49.03 days;
-              this is a separate model evaluation result and does not
-              establish acceptable predictive performance.
+              Estimates visit duration in days using the supplied visit features.
+              The result is rounded to a whole day for display.
             </p>
           </div>
         </div>
+
         <div className="empty-model">
           <div className="model-mark">30D</div>
           <div>
-            <strong>Subsequent-visit XGBoost classification</strong>
+            <strong>Subsequent-Visit XGBoost Classification</strong>
             <p>
-              The probability represents the model's estimated likelihood of a subsequent visit within 30 days, not a confirmed readmission.
+              Estimates the probability of a subsequent visit within 30 days.
+              The outcome is a subsequent-visit proxy, not confirmed readmission.
             </p>
           </div>
         </div>
@@ -198,58 +248,42 @@ export default function ClinicalRisk({ demo }) {
 
       <Panel
         title="Prediction Inputs"
-        subtitle="Enter test features to request a model prediction."
+        subtitle="Edit the visit features, then submit them to both model endpoints."
       >
-          {demo && (
-          <label className="filter-field">
-            <span>Reference Scenario</span>
-            <select
-              value={selectedCaseId}
-              onChange={(event) => {
-                const nextId = event.target.value;
-                const nextCase = demoPredictions.find(({ id }) => id === nextId);
-                setSelectedCaseId(nextId);
-                setFeatures(nextCase?.features || INITIAL_FEATURES);
-                setFeaturesEdited(false);
-                setLosResult(null);
-                setSubsequentResult(null);
-                setPredictionError("");
-              }}
-            >
-              {demoPredictions.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-            </select>
-          </label>
-        )}
-        <form onSubmit={runPredictions}>
-          <fieldset className="filter-grid" style={{ border: 0, padding: 0, margin: 0 }}>
+        <form className="prediction-form" onSubmit={runPredictions}>
+          <div className="filter-grid prediction-input-grid">
             <label className="filter-field">
-              <span>Age At Visit</span>
+              <span>Age at Visit</span>
               <input
                 type="number"
                 name="AGE_AT_VISIT"
                 min="0"
                 max="120"
-                value={shownFeatures.AGE_AT_VISIT}
+                step="1"
+                value={features.AGE_AT_VISIT}
                 onChange={updateFeature}
               />
             </label>
+
             <label className="filter-field">
               <span>Gender</span>
-              <select name="GENDER" value={shownFeatures.GENDER} onChange={updateFeature}>
+              <select name="GENDER" value={features.GENDER} onChange={updateFeature}>
                 <option value="">Missing</option>
                 <option value="Female">Female</option>
                 <option value="Male">Male</option>
                 <option value="Other">Other</option>
               </select>
             </label>
+
             <label className="filter-field">
               <span>Visit Type</span>
-              <select name="VISIT_TYPE" value={shownFeatures.VISIT_TYPE} onChange={updateFeature}>
+              <select name="VISIT_TYPE" value={features.VISIT_TYPE} onChange={updateFeature}>
                 <option value="">Missing</option>
                 <option value="Diagnosis">Diagnosis</option>
                 <option value="Treatment">Treatment</option>
               </select>
             </label>
+
             <label className="filter-field">
               <span>Admission Month (1–12)</span>
               <input
@@ -257,10 +291,12 @@ export default function ClinicalRisk({ demo }) {
                 name="ADMISSION_MONTH"
                 min="1"
                 max="12"
-                value={shownFeatures.ADMISSION_MONTH}
+                step="1"
+                value={features.ADMISSION_MONTH}
                 onChange={updateFeature}
               />
             </label>
+
             <label className="filter-field">
               <span>Admission Weekday (0–6)</span>
               <input
@@ -268,10 +304,12 @@ export default function ClinicalRisk({ demo }) {
                 name="ADMISSION_WEEKDAY"
                 min="0"
                 max="6"
-                value={shownFeatures.ADMISSION_WEEKDAY}
+                step="1"
+                value={features.ADMISSION_WEEKDAY}
                 onChange={updateFeature}
               />
             </label>
+
             <label className="filter-field">
               <span>Admission Hour (0–23)</span>
               <input
@@ -279,103 +317,134 @@ export default function ClinicalRisk({ demo }) {
                 name="ADMISSION_HOUR"
                 min="0"
                 max="23"
-                value={shownFeatures.ADMISSION_HOUR}
+                step="1"
+                value={features.ADMISSION_HOUR}
                 onChange={updateFeature}
               />
             </label>
+
             <label className="filter-field">
               <span>Prior Visit Count</span>
               <input
                 type="number"
                 name="PRIOR_VISIT_COUNT"
                 min="0"
-                value={shownFeatures.PRIOR_VISIT_COUNT}
+                step="1"
+                value={features.PRIOR_VISIT_COUNT}
                 onChange={updateFeature}
               />
             </label>
-          </fieldset>
+          </div>
 
-          <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap", marginTop: "16px" }}>
-            <button type="submit" disabled={predicting || (!demo && !modelsLoaded)}>
-              {predicting
-                ? "Running Predictions..."
-                : demo && !featuresEdited
-                  ? "View Existing Results"
-                  : "Run Prediction"}
+          <div className="prediction-actions">
+            <button type="submit" disabled={predicting}>
+              {predicting ? "Running Predictions..." : "Run Prediction"}
             </button>
-            {demo && featuresEdited && (
+            <button
+              className="quiet-button"
+              type="button"
+              disabled={predicting}
+              onClick={() => {
+                setFeatures(INITIAL_FEATURES);
+                setLosResult(null);
+                setSubsequentResult(null);
+                setPredictionError("");
+              }}
+            >
+              Reset Inputs
+            </button>
+            {!modelsLoaded && (
               <span className="muted">
-                Edited inputs require the deployed inference service. New model predictions are not available through the current public release.
-              </span>
-            )}
-            {!demo && !modelsLoaded && (
-              <span className="muted">
-                Prediction is available when both models report loaded.
+                Inputs remain editable. The API will report an error if the model service is unavailable.
               </span>
             )}
           </div>
         </form>
 
         {predictionError && (
-          <div className="notice warning" style={{ marginTop: "16px" }}>
+          <div className="notice warning" role="alert" style={{ marginTop: "16px" }}>
             {predictionError}
           </div>
         )}
 
         {(losResult || subsequentResult) && (
           <>
-          <div className="metric-grid two" style={{ marginTop: "20px" }}>
-            {losResult && (
-              <div className="metric-card">
-                <span className="metric-label">Predicted Length of Stay</span>
-                <div className="metric-value">
-                  {Math.round(Number(losResult.prediction))} days
+            <div className="metric-grid two prediction-results">
+              {losResult && (
+                <div className="metric-card">
+                  <span className="metric-label">Predicted Length of Stay</span>
+                  <div className="metric-value">
+                    {formatWholeDays(losResult.prediction)}
+                    <span className="metric-unit">days</span>
+                  </div>
                 </div>
-                <p>Inference Format: {losResult.inference_format}</p>
-                <p>Research Only: {String(losResult.research_only)}</p>
-              </div>
-            )}
-            {subsequentResult && (
-              <div className="metric-card">
-                <span className="metric-label">30-Day Subsequent-Visit Probability</span>
-                <div className="metric-value">
-                  {(Number(subsequentResult.positive_class_probability) * 100).toFixed(2)}%
+              )}
+
+              {subsequentResult && (
+                <div className="metric-card">
+                  <span className="metric-label">30-Day Subsequent-Visit Probability</span>
+                  <div className="metric-value">
+                    {formatPercent(subsequentResult.positive_class_probability)}
+                  </div>
+                  <p>
+                    Standard Model Decision:{" "}
+                    <strong>{formatDecision(subsequentResult.standard_decision)}</strong>
+                  </p>
+                  <p>
+                    Frozen Experimental Threshold:{" "}
+                    <strong>{formatPercent(subsequentResult.frozen_experimental_threshold)}</strong>
+                  </p>
+                  <p>
+                    Experimental Threshold Decision:{" "}
+                    <strong>{formatDecision(subsequentResult.frozen_threshold_decision)}</strong>
+                  </p>
                 </div>
+              )}
+            </div>
+
+            <div className="prediction-explanations">
+              {losResult && (
                 <p>
-                  Standard model decision:{" "}
-                  <strong>{subsequentResult.standard_decision}</strong>
+                  <strong>Predicted Length of Stay:</strong> the model-estimated
+                  duration from admission to discharge. The result is displayed
+                  as the nearest whole number of days.
                 </p>
-                <p>
-                  Frozen experimental threshold:{" "}
-                  <strong>{Number(subsequentResult.frozen_experimental_threshold).toFixed(5)}</strong>
-                </p>
-                <p>
-                  Experimental threshold decision:{" "}
-                  <strong>{subsequentResult.frozen_threshold_decision}</strong>
-                </p>
-                <p>{subsequentResult.outcome_definition}</p>
-              </div>
-            )}
-          </div>
-          <div className="prediction-explanations">
-            {losResult && (
-              <p><strong>Predicted Length of Stay:</strong> the model's estimated duration from admission to discharge, expressed in days.</p>
-            )}
-            {subsequentResult && (
-              <p><strong>30-Day Subsequent-Visit Probability:</strong> the model's estimated probability that another visit occurs within 30 days. This is a subsequent-visit proxy, not a confirmed readmission.</p>
-            )}
-          </div>
+              )}
+              {subsequentResult && (
+                <>
+                  <p>
+                    <strong>30-Day Subsequent-Visit Probability:</strong> the
+                    estimated probability for the positive class (class 1), which
+                    represents a subsequent visit within 30 days. This target is
+                    not equivalent to confirmed hospital readmission.
+                  </p>
+                  <p>
+                    <strong>Standard Model Decision:</strong> the class selected
+                    by the model's standard prediction rule. Class 1 means a
+                    subsequent visit is predicted; class 0 means it is not.
+                  </p>
+                  <p>
+                    <strong>Frozen Experimental Threshold:</strong> the fixed
+                    probability cutoff stored with the model for an experimental
+                    comparison. It is not a validated clinical threshold.
+                  </p>
+                  <p>
+                    <strong>Experimental Threshold Decision:</strong> the class
+                    produced by applying the frozen cutoff. The model returns
+                    class 1 when the positive-class probability is at or above
+                    the cutoff, and class 0 when it is below the cutoff.
+                  </p>
+                  <p>
+                    <strong>Outcome Definition:</strong>{" "}
+                    {subsequentResult.outcome_definition ||
+                      "A subsequent visit recorded within 30 days; not confirmed readmission."}
+                  </p>
+                </>
+              )}
+            </div>
           </>
         )}
       </Panel>
-
-      {!demo && <div className="notice">
-        Historical evaluation metrics and live API inference responses
-        are different forms of evidence. Successful model loading and API
-        responses establish technical integration, not predictive validity.
-        No clinical deployment, automated alerts, or patient-level care
-        decisions are supported.
-      </div>}
     </div>
   );
 }
