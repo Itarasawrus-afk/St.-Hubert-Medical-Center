@@ -4246,6 +4246,14 @@ table {
   .prediction-input-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* Safari's native time control renders wider than its CSS grid cell.
+     Reserve the extra intrinsic control width so its visible border aligns
+     with the neighboring select/input controls. */
+  .prediction-input-grid > .filter-field input[type="time"] {
+    width: calc(100% - 34px);
+    max-width: calc(100% - 34px);
+  }
 }
 
 /* Clinical Risk: prevent iOS Safari time input intrinsic width overflow. */
