@@ -318,7 +318,7 @@ confirms its target environment.
 
 The frontend revision uses the existing `/api/v1` service. The browser checks the API health response for a connected database and a non-read-only status; it does not require a special `publication_mode=full_api` field.
 
-The public aggregate snapshot mode is not part of the current frontend release path. The existing FastAPI service, its database connection, and the Nginx/API reverse-proxy route are maintained by the project owner and deployment administrator. This handoff does not request or require a separate Nginx activation step. Do not run the removed `enable_full_api.py` script or manually alter the live Nginx configuration based on this document.
+The public aggregate snapshot mode is not part of the current frontend release path. The existing FastAPI service, its database connection, and the Nginx/API reverse-proxy route are maintained by the project owner and deployment administrator. This handoff does not request or require a separate Nginx activation step. Do not run a separate API activation procedure or manually alter the live Nginx configuration based on this document.
 
 The public application must remain connected only to the approved synthetic project dataset. Keep credentials, database configuration, and TLS CA files outside version control. The optional `STHUBERT_EMPTY_PREVIEW` safeguard is distinct from the former public aggregate snapshot mode; its production setting must be managed by the project owner or deployment administrator.
 
