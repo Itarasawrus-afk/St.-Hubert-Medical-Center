@@ -93,7 +93,7 @@ const ROLE_PERMISSIONS = {
   ],
   "Hospital Staff": [
     "/", "/flow", "/beds", "/risk", "/patients", "/intake", "/schedules",
-    "/documents", "/departments", "/formulary", "/pager", "/hr", "/project-info",
+    "/documents", "/departments", "/formulary", "/pager", "/workforce", "/hr", "/project-info",
   ],
   Management: [
     "/", "/flow", "/beds", "/risk", "/billing", "/schedules", "/documents",
@@ -128,7 +128,7 @@ const NAVIGATION_GROUPS = [
     items: [
       { label: "Physician & Shift Schedules", path: "/schedules", icon: CalendarDays },
       { label: "Department Directory", path: "/departments", icon: Building2 },
-      { label: "On-call Pager Hub", path: "/pager", icon: PhoneCall },
+      { label: "On-Call Pager Hub", path: "/pager", icon: PhoneCall },
       { label: "Workforce Management", path: "/workforce", icon: Briefcase },
       { label: "HR & Payroll Self-Service", path: "/hr", icon: Wallet },
     ],
@@ -159,7 +159,7 @@ const PAGE_TITLES = {
   "/documents": "Documents & Policies",
   "/departments": "Department Directory",
   "/formulary": "Drug & Treatment Formulary",
-  "/pager": "Staff & On-call Pager Hub",
+  "/pager": "Staff & On-Call Pager Hub",
   "/workforce": "Workforce Management",
   "/inventory": "Inventory Management",
   "/hr": "HR & Payroll Self-Service",
@@ -544,7 +544,7 @@ export default function App() {
               <Route path="/departments" element={canAccess("/departments") ? <DepartmentDirectory /> : <Navigate to="/" replace />} />
               <Route path="/formulary" element={canAccess("/formulary") ? <Formulary /> : <Navigate to="/" replace />} />
               <Route path="/pager" element={canAccess("/pager") ? <PagerHub role={role} /> : <Navigate to="/" replace />} />
-              <Route path="/workforce" element={canAccess("/workforce") ? <Workforce publicAggregate={publicAggregate} /> : <Navigate to="/" replace />} />
+              <Route path="/workforce" element={canAccess("/workforce") ? <Workforce role={role} publicAggregate={publicAggregate} /> : <Navigate to="/" replace />} />
               <Route path="/inventory" element={canAccess("/inventory") ? <Inventory /> : <Navigate to="/" replace />} />
               <Route path="/hr" element={canAccess("/hr") ? <HrPayroll /> : <Navigate to="/" replace />} />
 
