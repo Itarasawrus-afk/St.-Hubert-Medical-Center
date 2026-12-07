@@ -26,7 +26,6 @@ ROUTES = {
     "billing/trends": "billing-trends.json",
 }
 MARKER = "# St. Hubert public aggregate snapshot"
-FULL_API_MARKER = "# St. Hubert full synthetic-data API"
 
 
 def atomic_write(path, data, mode):
@@ -65,8 +64,6 @@ def read_snapshot(directory):
 
 
 def with_locations(config):
-    if FULL_API_MARKER in config:
-        raise RuntimeError("Full synthetic-data API mode is active; refusing to reinstall aggregate routes")
     if MARKER in config:
         raise RuntimeError("Public routes already exist")
     needle = re.compile(r"(?m)^([ \t]*)location \^~ /api/v1/ \{")
