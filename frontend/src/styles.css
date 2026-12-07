@@ -1387,13 +1387,6 @@ tbody tr:hover {
   background: #ffffff;
 }
 
-.login-brand > img {
-  display: block;
-  width: 122px;
-  height: 111px;
-  object-fit: contain;
-}
-
 .login-brand-wordmark {
   display: grid;
   width: 100%;
