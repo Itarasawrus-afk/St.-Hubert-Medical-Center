@@ -1,8 +1,8 @@
 # St. Hubert Medical Center Business Intelligence System
 
-An academic Business Intelligence (BI) application for exploring hospital operational data, patient flow, length of stay (LOS), and selected performance indicators. The repository also contains experimental predictive-model integrations for research and demonstration.
+A Business Intelligence (BI) application for exploring hospital operational data, patient flow, length of stay (LOS), and selected performance indicators. The repository also contains experimental predictive-model integrations for research.
 
-> **Use limitation:** This project is an academic/research demonstration. Predictive outputs are not approved for clinical decision-making, patient-care workflows, or operational alerts. The subsequent-visit model targets a 30-day subsequent-visit proxy; it must not be represented as a validated readmission model.
+> **Predictive-model limitation:** Predictive outputs are not approved for clinical decision-making, patient-care workflows, or operational alerts. The subsequent-visit model targets a 30-day subsequent-visit proxy; it must not be represented as a validated readmission model.
 
 ## Project components
 
@@ -70,4 +70,4 @@ The prediction endpoints accept a defined seven-feature input contract. Their ou
 
 ## Project status
 
-This repository contains an academic BI application and experimental predictive analytics. A successful local build or model load does not establish production readiness, clinical validity, or approval for patient-care use.
+This repository contains a BI application and experimental predictive analytics. A successful local build or model load does not establish production readiness, clinical validity, or approval for patient-care use.
