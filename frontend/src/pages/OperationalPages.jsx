@@ -657,7 +657,7 @@ export function PatientIntake() {
     const { name, value } = event.target;
     const nameFields = new Set(["firstName", "middleName", "lastName", "emergencyFirstName", "emergencyLastName"]);
     const nextValue = nameFields.has(name)
-      ? value.replace(/[^\\p{L} .'-]/gu, "").slice(0, 50)
+      ? value.replace(/[^\p{L} .'-]/gu, "").slice(0, 50)
       : value;
     setForm((current) => ({ ...current, [name]: nextValue }));
     setSubmitted(false);
@@ -670,12 +670,12 @@ export function PatientIntake() {
     setError("");
     setSuccessMessage("");
     const requiredNames = [form.firstName, form.lastName];
-    if (requiredNames.some((value) => !/^[\\p{L}][\\p{L} .'-]{0,49}$/u.test(value.trim()))) {
+    if (requiredNames.some((value) => !/^[\p{L}][\p{L} .'-]{0,49}$/u.test(value.trim()))) {
       setError("First and last names must contain letters only, with spaces, periods, apostrophes, or hyphens allowed.");
       return;
     }
     if ([form.middleName, form.emergencyFirstName, form.emergencyLastName].some(
-      (value) => value && !/^[\\p{L}][\\p{L} .'-]{0,49}$/u.test(value.trim())
+      (value) => value && !/^[\p{L}][\p{L} .'-]{0,49}$/u.test(value.trim())
     )) {
       setError("Names must contain letters only, with spaces, periods, apostrophes, or hyphens allowed.");
       return;
@@ -684,15 +684,15 @@ export function PatientIntake() {
       setError("Date of birth must be within the last 100 years and cannot be in the future.");
       return;
     }
-    if (form.contactNumber && !/^[0-9+()\\- ]{7,30}$/.test(form.contactNumber)) {
+    if (form.contactNumber && !/^[0-9+()\- ]{7,30}$/.test(form.contactNumber)) {
       setError("Enter a valid contact number using 7 to 30 digits or permitted phone characters.");
       return;
     }
-    if (form.emergencyContactNumber && !/^[0-9+()\\- ]{7,30}$/.test(form.emergencyContactNumber)) {
+    if (form.emergencyContactNumber && !/^[0-9+()\- ]{7,30}$/.test(form.emergencyContactNumber)) {
       setError("Enter a valid emergency contact number using 7 to 30 digits or permitted phone characters.");
       return;
     }
-    if (form.emailAddress && (form.emailAddress.length > 150 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(form.emailAddress))) {
+    if (form.emailAddress && (form.emailAddress.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.emailAddress))) {
       setError("Enter a valid email address (maximum 150 characters).");
       return;
     }
@@ -744,13 +744,13 @@ export function PatientIntake() {
         <Panel title="Registration Details" subtitle="Required fields are marked. Name fields accept letters only.">
           <form className="ops-form-grid" onSubmit={submit}>
             <label>First Name *
-              <input name="firstName" required maxLength={50} pattern="[\\p{L}][\\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." autoComplete="given-name" value={form.firstName} onChange={update}/>
+              <input name="firstName" required maxLength={50} pattern="[\p{L}][\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." autoComplete="given-name" value={form.firstName} onChange={update}/>
             </label>
             <label>Middle Name
-              <input name="middleName" maxLength={50} pattern="[\\p{L}][\\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." autoComplete="additional-name" value={form.middleName} onChange={update}/>
+              <input name="middleName" maxLength={50} pattern="[\p{L}][\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." autoComplete="additional-name" value={form.middleName} onChange={update}/>
             </label>
             <label>Last Name *
-              <input name="lastName" required maxLength={50} pattern="[\\p{L}][\\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." autoComplete="family-name" value={form.lastName} onChange={update}/>
+              <input name="lastName" required maxLength={50} pattern="[\p{L}][\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." autoComplete="family-name" value={form.lastName} onChange={update}/>
             </label>
             <label>Date of Birth *
               <input name="birthDate" required type="date" min={earliestBirthString} max={todayString} value={form.birthDate} onChange={update}/>
@@ -762,19 +762,19 @@ export function PatientIntake() {
               </select>
             </label>
             <label>Contact Number
-              <input name="contactNumber" type="tel" minLength={7} maxLength={30} pattern="[0-9+()\\- ]{7,30}" autoComplete="tel" value={form.contactNumber} onChange={update}/>
+              <input name="contactNumber" type="tel" minLength={7} maxLength={30} pattern="[0-9+()\- ]{7,30}" autoComplete="tel" value={form.contactNumber} onChange={update}/>
             </label>
             <label>Email Address
               <input name="emailAddress" type="email" maxLength={150} autoComplete="email" value={form.emailAddress} onChange={update}/>
             </label>
             <label>Emergency Contact First Name
-              <input name="emergencyFirstName" maxLength={50} pattern="[\\p{L}][\\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." value={form.emergencyFirstName} onChange={update}/>
+              <input name="emergencyFirstName" maxLength={50} pattern="[\p{L}][\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." value={form.emergencyFirstName} onChange={update}/>
             </label>
             <label>Emergency Contact Last Name
-              <input name="emergencyLastName" maxLength={50} pattern="[\\p{L}][\\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." value={form.emergencyLastName} onChange={update}/>
+              <input name="emergencyLastName" maxLength={50} pattern="[\p{L}][\p{L} .'-]{0,49}" title="Letters, spaces, periods, apostrophes, and hyphens only." value={form.emergencyLastName} onChange={update}/>
             </label>
             <label>Emergency Contact Number
-              <input name="emergencyContactNumber" type="tel" minLength={7} maxLength={30} pattern="[0-9+()\\- ]{7,30}" value={form.emergencyContactNumber} onChange={update}/>
+              <input name="emergencyContactNumber" type="tel" minLength={7} maxLength={30} pattern="[0-9+()\- ]{7,30}" value={form.emergencyContactNumber} onChange={update}/>
             </label>
             {error && <p className="error-message ops-form-full" role="alert">{error}</p>}
             <div className="ops-form-full ops-form-actions">
