@@ -333,7 +333,7 @@ export default function PatientFlow({ publicAggregate = false }) {
 
         <div>
           <p className="eyebrow">
-            OPERATIONS
+            Operations
           </p>
 
           <h1>
@@ -654,9 +654,9 @@ export default function PatientFlow({ publicAggregate = false }) {
                       <th>Visit ID</th>
                       <th>Admission</th>
                       <th>Exit</th>
-                      <th>Visit type</th>
+                      <th>Visit Type</th>
                       <th>Status</th>
-                      <th>LOS (days)</th>
+                      <th>LOS (Days)</th>
                     </tr>
 
                   </thead>
