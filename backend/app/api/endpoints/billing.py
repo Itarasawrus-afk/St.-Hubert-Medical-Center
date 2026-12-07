@@ -1,4 +1,3 @@
-
 from datetime import date
 from typing import Optional
 
@@ -15,17 +14,16 @@ def get_billing_summary(
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None)
 ):
+    # Query the source table directly. The reporting view is only created by
+    # the optional empty-preview schema and is not guaranteed to exist in the
+    # populated project database.
     query = text("""
         SELECT
-            SUM(bill_count) AS total_billing_records,
-            SUM(distinct_patients_billed) AS patient_billing_group_count,
-            SUM(total_billed_amount) AS total_billed_amount,
-            CASE
-                WHEN SUM(bill_count) > 0
-                THEN SUM(total_billed_amount) / SUM(bill_count)
-                ELSE 0
-            END AS average_bill_amount
-        FROM vw_billing_summary
+            COUNT(*) AS total_billing_records,
+            COUNT(DISTINCT PAT_ID) AS patient_billing_group_count,
+            COALESCE(SUM(BILL_AMT), 0) AS total_billed_amount,
+            COALESCE(AVG(BILL_AMT), 0) AS average_bill_amount
+        FROM bill
         WHERE (:start_date IS NULL OR BILL_DATE >= :start_date)
           AND (:end_date IS NULL OR BILL_DATE <= :end_date)
     """)
@@ -51,10 +49,10 @@ def get_billing_summary(
             "message": "Billing summary retrieved successfully."
         }
 
-    except Exception as error:
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail=f"Unable to retrieve billing summary: {str(error)}"
+            detail="Unable to retrieve billing summary from the billing table."
         )
 
 
@@ -66,11 +64,10 @@ def get_billing_trends(
     query = text("""
         SELECT
             BILL_DATE,
-            SUM(bill_count) AS bill_count,
-            SUM(total_billed_amount) AS total_billed_amount,
-            SUM(average_bill_amount * bill_count)
-                / NULLIF(SUM(bill_count), 0) AS average_bill_amount
-        FROM vw_billing_summary
+            COUNT(*) AS bill_count,
+            COALESCE(SUM(BILL_AMT), 0) AS total_billed_amount,
+            COALESCE(AVG(BILL_AMT), 0) AS average_bill_amount
+        FROM bill
         WHERE (:start_date IS NULL OR BILL_DATE >= :start_date)
           AND (:end_date IS NULL OR BILL_DATE <= :end_date)
         GROUP BY BILL_DATE
@@ -101,8 +98,8 @@ def get_billing_trends(
             "message": "Billing trends retrieved successfully."
         }
 
-    except Exception as error:
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail=f"Unable to retrieve billing trends: {str(error)}"
+            detail="Unable to retrieve billing trends from the billing table."
         )
