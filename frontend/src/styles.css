@@ -1382,9 +1382,9 @@ tbody tr:hover {
 
 .login-brand img {
   display: block;
-  width: min(300px, 100%);
+  width: min(230px, 100%);
   height: auto;
-  max-height: 66px;
+  max-height: none;
   object-fit: contain;
   object-position: left center;
 }
@@ -1552,12 +1552,17 @@ tbody tr:hover {
 
 .login-mobile-brand img {
   display: block;
-  width: 202px;
-  max-width: 52vw;
-  height: auto;
-  max-height: 44px;
+  width: 34px;
+  height: 33px;
+  flex: 0 0 34px;
   object-fit: contain;
-  object-position: left center;
+}
+
+.login-mobile-brand-name {
+  color: #214b3b;
+  font: 700 10px/1.25 Georgia, "Times New Roman", serif;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .login-mobile-brand-icon {
@@ -1868,9 +1873,8 @@ tbody tr:hover {
     padding: 17px 17px 16px;
   }
 
-  .login-mobile-brand {
+  .login-mobile-brand-name {
     font-size: 8px;
-    letter-spacing: 0.2px;
   }
 
   .login-demo-label {
