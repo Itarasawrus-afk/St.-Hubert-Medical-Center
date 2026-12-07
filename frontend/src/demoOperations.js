@@ -31,6 +31,10 @@ export const demoShifts = [
   { id:"SHIFT-006", date:"2026-12-06", start:"19:00", end:"07:00", staff:"Luca Reyes", role:"Radiologist", department:"Radiology", shift:"Night", status:"On call" },
   { id:"SHIFT-007", date:"2026-12-06", start:"07:00", end:"19:00", staff:"Rina Patel", role:"Clinical Pharmacist", department:"Pharmacy", shift:"Day", status:"Confirmed" },
   { id:"SHIFT-008", date:"2026-12-06", start:"19:00", end:"07:00", staff:"Ari Bennett", role:"Registered Nurse", department:"Cardiology", shift:"Night", status:"Pending swap" },
+  { id:"SHIFT-009", date:"2026-12-08", start:"07:00", end:"19:00", staff:"Ari Bennett", role:"Registered Nurse", department:"Cardiology", shift:"Day", status:"Confirmed" },
+  { id:"SHIFT-010", date:"2026-12-08", start:"19:00", end:"07:00", staff:"Sam Rivera", role:"Charge Nurse", department:"Internal Medicine", shift:"Night", status:"Confirmed" },
+  { id:"SHIFT-011", date:"2026-12-09", start:"19:00", end:"07:00", staff:"Ari Bennett", role:"Registered Nurse", department:"Cardiology", shift:"Night", status:"Confirmed" },
+  { id:"SHIFT-012", date:"2026-12-09", start:"07:00", end:"19:00", staff:"Sam Rivera", role:"Charge Nurse", department:"Internal Medicine", shift:"Day", status:"Confirmed" },
 ];
 
 export const demoBeds = [

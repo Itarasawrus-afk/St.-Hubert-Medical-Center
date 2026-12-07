@@ -54,21 +54,21 @@ const initialSwapRequests = [
   {
     id: "SWAP-001",
     requester: "Ari Bennett",
-    requestedWith: "Omar Reed",
+    requestedWith: "Sam Rivera",
     department: "Cardiology",
     shift: "Night",
-    date: "2026-12-06",
+    date: "2026-12-08",
     reason: "Personal schedule conflict",
     status: "Pending",
   },
   {
     id: "SWAP-002",
     requester: "Sam Rivera",
-    requestedWith: "Nia Santos",
+    requestedWith: "Ari Bennett",
     department: "Internal Medicine",
     shift: "Day",
-    date: "2026-12-07",
-    reason: "Coverage adjustment",
+    date: "2026-12-09",
+    reason: "Schedule adjustment",
     status: "Pending",
   },
 ];
@@ -103,47 +103,81 @@ export function Schedules({ role = "Administrator" }) {
   const [searchParams] = useSearchParams();
   const [department, setDepartment] = useState(searchParams.get("department") || "All departments");
   const [shift, setShift] = useState("All shifts");
-  const [shifts] = useSessionState("st-hubert-schedule-assignments", demoShifts);
-  const [requests, setRequests] = useSessionState("st-hubert-shift-swap-requests", initialSwapRequests);
+  const [shifts, setShifts] = useSessionState("st-hubert-schedule-assignments-v2", demoShifts);
+  const [requests, setRequests] = useSessionState("st-hubert-shift-swap-requests-v2", initialSwapRequests);
   const [swapOpen, setSwapOpen] = useState(false);
   const [requestMessage, setRequestMessage] = useState("");
+  const nursingStaff = demoStaff.filter((person) => /nurse/i.test(person.title));
   const [swapForm, setSwapForm] = useState({
-    requester: demoStaff[0]?.name || "",
-    requestedWith: demoStaff[1]?.name || "",
-    department: "Cardiology",
-    shift: "Day",
+    requester: nursingStaff[0]?.name || "",
+    requestedWith: nursingStaff[1]?.name || "",
     date: "",
     reason: "",
   });
   const canReviewRequests = role === "Administrator" || role === "Management";
+  const canSubmitRequests = role === "Nursing Staff";
+  const pendingRequests = requests.filter((request) => request.status === "Pending");
+  const completedRequests = requests.filter((request) => request.status !== "Pending");
   const rows = shifts.filter((row) =>
     (department === "All departments" || row.department === department) &&
     (shift === "All shifts" || row.shift === shift)
   );
-  const pendingCount = requests.filter((request) => request.status === "Pending").length;
+  const pendingCount = pendingRequests.length;
   const scheduledStaff = new Set(rows.map((row) => row.staff)).size;
-  const acceptedCount = requests.filter((request) => request.status === "Accepted").length;
+  const approvedCount = requests.filter((request) => request.status === "Approved").length;
   const rejectedCount = requests.filter((request) => request.status === "Rejected").length;
 
   function submitSwap(event) {
     event.preventDefault();
-    if (swapForm.requester === swapForm.requestedWith) return;
+    if (!canSubmitRequests || !nursingStaff.some((person) => person.name === swapForm.requester) ||
+        !nursingStaff.some((person) => person.name === swapForm.requestedWith) ||
+        swapForm.requester === swapForm.requestedWith) return;
+    const requesterShift = shifts.find((item) => item.staff === swapForm.requester && item.date === swapForm.date);
+    const counterpartShift = shifts.find((item) => item.staff === swapForm.requestedWith && item.date === swapForm.date);
+    if (!requesterShift || !counterpartShift) {
+      setRequestMessage("Both nurses must have a scheduled assignment on the selected date before a swap can be submitted.");
+      return;
+    }
     setRequests((current) => [{
       id: `SWAP-${Date.now()}`,
       ...swapForm,
+      department: requesterShift.department,
+      shift: requesterShift.shift,
       status: "Pending",
     }, ...current]);
-    setRequestMessage("Shift-swap request added with Pending status.");
+    setRequestMessage("Shift-swap request submitted and is awaiting administrative review.");
     setSwapOpen(false);
     setSwapForm((current) => ({ ...current, date: "", reason: "" }));
   }
 
   function updateRequestStatus(id, status) {
-    if (!canReviewRequests) return;
-    setRequests((current) => current.map((request) =>
-      request.id === id ? { ...request, status } : request
+    if (!canReviewRequests || !["Approved", "Rejected"].includes(status)) return;
+    const request = requests.find((item) => item.id === id);
+    if (!request || request.status !== "Pending") return;
+
+    if (status === "Approved") {
+      const requesterShift = shifts.find((item) => item.staff === request.requester && item.date === request.date);
+      const counterpartShift = shifts.find((item) => item.staff === request.requestedWith && item.date === request.date);
+      if (!requesterShift || !counterpartShift) {
+        setRequestMessage("This request cannot be approved because both nurses do not have a scheduled assignment on the selected date.");
+        return;
+      }
+      const assignmentFields = ["role", "department", "start", "end", "shift", "status"];
+      setShifts((current) => current.map((item) => {
+        if (item.id === requesterShift.id) {
+          return { ...item, ...Object.fromEntries(assignmentFields.map((field) => [field, counterpartShift[field]])) };
+        }
+        if (item.id === counterpartShift.id) {
+          return { ...item, ...Object.fromEntries(assignmentFields.map((field) => [field, requesterShift[field]])) };
+        }
+        return item;
+      }));
+    }
+
+    setRequests((current) => current.map((item) =>
+      item.id === id ? { ...item, status } : item
     ));
-    setRequestMessage(`Shift-swap request status changed to ${status}.`);
+    setRequestMessage(`Shift-swap request ${status.toLowerCase()}. ${status === "Approved" ? "The two nurses' schedule assignments have been exchanged." : "The schedule remains unchanged."}`);
   }
 
   return (
@@ -156,11 +190,11 @@ export function Schedules({ role = "Administrator" }) {
       <div className="metric-grid four">
         <MetricCard label="Scheduled Staff" value={scheduledStaff} detail="Unique staff in the selected roster" />
         <MetricCard label="Pending Swap Requests" value={pendingCount} detail="Awaiting a decision" />
-        <MetricCard label="Accepted Swap Requests" value={acceptedCount} detail="Approved by an authorized role" />
+        <MetricCard label="Approved Swap Requests" value={approvedCount} detail="Authorized by Administrator or Management" />
         <MetricCard label="Rejected Swap Requests" value={rejectedCount} detail="Declined by an authorized role" />
       </div>
 
-      <Panel title="Schedule Overview" subtitle="Filter assignments by department and shift.">
+      <Panel title="Schedule Overview" subtitle="Approved swaps are reflected in the affected staff assignments.">
         <div className="ops-filter-row">
           <label>Department
             <select value={department} onChange={(event) => setDepartment(event.target.value)}>
@@ -190,70 +224,78 @@ export function Schedules({ role = "Administrator" }) {
         ) : <EmptySearch />}
       </Panel>
 
-      <Panel title="Shift Swap Requests" subtitle="Submit a request or review pending requests when your role allows it.">
-        <div className="ops-panel-action-row">
-          <button className="primary-button" type="button" onClick={() => setSwapOpen((open) => !open)}>
-            {swapOpen ? "Close Request Form" : "Request Shift Swap"}
-          </button>
-        </div>
-        {swapOpen && (
+      <Panel title="Shift Swap Requests" subtitle="Only Nursing Staff can submit requests. Administrator and Management can approve or reject pending requests.">
+        {canSubmitRequests && (
+          <div className="ops-panel-action-row">
+            <button className="primary-button" type="button" onClick={() => setSwapOpen((open) => !open)}>
+              {swapOpen ? "Close Request Form" : "Request Shift Swap"}
+            </button>
+          </div>
+        )}
+        {swapOpen && canSubmitRequests && (
           <form className="ops-form-grid ops-shift-swap-form" onSubmit={submitSwap}>
-            <label>Requesting Staff Member
+            <label>Requesting Nursing Staff
               <select value={swapForm.requester} onChange={(event) => setSwapForm((current) => ({ ...current, requester: event.target.value }))}>
-                {demoStaff.map((person) => <option key={person.id} value={person.name}>{person.name}</option>)}
+                {nursingStaff.map((person) => <option key={person.id} value={person.name}>{person.name}</option>)}
               </select>
             </label>
             <label>Swap With
               <select value={swapForm.requestedWith} onChange={(event) => setSwapForm((current) => ({ ...current, requestedWith: event.target.value }))}>
-                {demoStaff.filter((person) => person.name !== swapForm.requester).map((person) => <option key={person.id} value={person.name}>{person.name}</option>)}
-              </select>
-            </label>
-            <label>Department
-              <select value={swapForm.department} onChange={(event) => setSwapForm((current) => ({ ...current, department: event.target.value }))}>
-                {demoDepartments.map((item) => <option key={item.id}>{item.name}</option>)}
-              </select>
-            </label>
-            <label>Shift
-              <select value={swapForm.shift} onChange={(event) => setSwapForm((current) => ({ ...current, shift: event.target.value }))}>
-                <option>Day</option><option>Night</option>
+                {nursingStaff.filter((person) => person.name !== swapForm.requester).map((person) => <option key={person.id} value={person.name}>{person.name}</option>)}
               </select>
             </label>
             <label>Requested Date
-              <input type="date" min={new Date().toISOString().slice(0,10)} required value={swapForm.date} onChange={(event) => setSwapForm((current) => ({ ...current, date: event.target.value }))} />
+              <input type="date" min={new Date().toISOString().slice(0, 10)} required value={swapForm.date} onChange={(event) => setSwapForm((current) => ({ ...current, date: event.target.value }))} />
             </label>
             <label>Reason
               <input maxLength={180} required value={swapForm.reason} onChange={(event) => setSwapForm((current) => ({ ...current, reason: event.target.value }))} />
+              <small className="ops-field-help">Both selected nurses must already have a scheduled shift on this date.</small>
             </label>
             <div className="ops-form-full ops-form-actions">
-              <button className="primary-button" type="submit" disabled={swapForm.requester === swapForm.requestedWith}>Submit Request</button>
+              <button className="primary-button" type="submit" disabled={!swapForm.requester || !swapForm.requestedWith || swapForm.requester === swapForm.requestedWith}>Submit Request</button>
               <button className="quiet-button" type="button" onClick={() => setSwapOpen(false)}>Cancel</button>
             </div>
           </form>
         )}
         {requestMessage && <p className="ops-inline-success" role="status"><Check size={15}/>{requestMessage}</p>}
-        {requests.length ? (
+        {pendingRequests.length ? (
           <div className="table-scroll">
             <table>
-              <thead><tr><th>Requesting Staff</th><th>Swap With</th><th>Department</th><th>Shift</th><th>Date</th><th>Reason</th><th>Status</th></tr></thead>
-              <tbody>{requests.map((request) => (
+              <thead><tr><th>Requesting Staff</th><th>Swap With</th><th>Department</th><th>Shift</th><th>Date</th><th>Reason</th><th>Status</th>{canReviewRequests && <th>Decision</th>}</tr></thead>
+              <tbody>{pendingRequests.map((request) => (
                 <tr key={request.id}>
                   <td><strong>{request.requester}</strong></td><td>{request.requestedWith}</td><td>{request.department}</td><td>{request.shift}</td><td>{request.date}</td><td>{request.reason}</td>
-                  <td>
-                    {canReviewRequests && request.status === "Pending" ? (
-                      <select aria-label={`Update request status for ${request.requester}`} value={request.status} onChange={(event) => updateRequestStatus(request.id, event.target.value)}>
-                        <option>Pending</option><option>Accepted</option><option>Rejected</option>
-                      </select>
-                    ) : <StatusTag tone={request.status === "Accepted" ? "success" : request.status === "Rejected" ? "danger" : "warning"}>{request.status}</StatusTag>}
-                  </td>
+                  <td><StatusTag tone="warning">Pending</StatusTag></td>
+                  {canReviewRequests && <td className="ops-row-actions">
+                    <button className="primary-button" type="button" onClick={() => updateRequestStatus(request.id, "Approved")}>Approve</button>
+                    <button className="quiet-button" type="button" onClick={() => updateRequestStatus(request.id, "Rejected")}>Reject</button>
+                  </td>}
                 </tr>
               ))}</tbody>
             </table>
           </div>
-        ) : <EmptySearch label="There are no shift-swap requests." />}
+        ) : <EmptySearch label="There are no pending shift-swap requests." />}
+      </Panel>
+
+      <Panel title="Request History" subtitle="Approved and rejected requests are retained here for reference.">
+        {completedRequests.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th>Request ID</th><th>Requesting Staff</th><th>Swap With</th><th>Department</th><th>Shift</th><th>Date</th><th>Decision</th></tr></thead>
+              <tbody>{completedRequests.map((request) => (
+                <tr key={request.id}>
+                  <td>{request.id}</td><td><strong>{request.requester}</strong></td><td>{request.requestedWith}</td><td>{request.department}</td><td>{request.shift}</td><td>{request.date}</td>
+                  <td><StatusTag tone={request.status === "Approved" ? "success" : "danger"}>{request.status}</StatusTag></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <EmptySearch label="No completed shift-swap requests yet." />}
       </Panel>
     </div>
   );
 }
+
 export function BedManagement() {
   const [beds, setBeds] = useSessionState("st-hubert-bed-register", demoBeds);
   const [unit, setUnit] = useState("All units");

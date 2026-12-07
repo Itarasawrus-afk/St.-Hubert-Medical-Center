@@ -4,6 +4,7 @@ import { ArrowRight, HeartPulse, ShieldCheck } from "lucide-react";
 const ROLE_DESCRIPTIONS = {
   Administrator: "Access all available administration, clinical, finance, and support modules.",
   "Hospital Staff": "Access patient care, clinical operations, schedules, and staff services.",
+  "Nursing Staff": "Access nursing operations, schedules, and submit shift-swap requests.",
   Management: "Access executive reporting, finance, workforce, and operational oversight.",
 };
 
@@ -135,6 +136,7 @@ export default function Login({ onDemoAccess, publicAggregate }) {
               >
                 <option value="Administrator">Administrator</option>
                 <option value="Hospital Staff">Hospital Staff</option>
+                <option value="Nursing Staff">Nursing Staff</option>
                 <option value="Management">Management</option>
               </select>
               <p>{ROLE_DESCRIPTIONS[selectedRole]}</p>
