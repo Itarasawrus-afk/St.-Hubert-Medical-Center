@@ -6,8 +6,10 @@ import {
   Check,
   FileText,
   Hospital,
+  Phone,
   Search,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import Panel from "../components/Panel";
 import MetricCard from "../components/MetricCard";
