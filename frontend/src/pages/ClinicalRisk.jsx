@@ -170,7 +170,7 @@ export default function ClinicalRisk() {
     <div className="page-stack">
       <div className="page-title-row">
         <div>
-          <p className="eyebrow">PREDICTIVE ANALYTICS</p>
+          <p className="eyebrow">Predictive Analytics</p>
           <h1>Clinical Risk & Prediction</h1>
           <p className="page-subtitle">
             Explore length-of-stay estimates and 30-day subsequent-visit model outputs.
