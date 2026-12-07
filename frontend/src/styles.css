@@ -99,6 +99,31 @@ button {
   place-items: center;
 }
 
+.brand-icon img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.brand-wordmark strong {
+  display: block;
+  color: #ffffff;
+  font: 700 16px Georgia, "Times New Roman", serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.brand-wordmark span {
+  display: block;
+  margin-top: 3px;
+  color: #bdd2c6;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.25px;
+  text-transform: uppercase;
+}
+
 .brand strong {
   display: block;
   font: 800 13px Manrope, sans-serif;
@@ -1355,6 +1380,15 @@ tbody tr:hover {
   gap: 13px;
 }
 
+.login-brand img {
+  display: block;
+  width: min(300px, 100%);
+  height: auto;
+  max-height: 66px;
+  object-fit: contain;
+  object-position: left center;
+}
+
 .login-brand-mark {
   display: grid;
   width: 46px;
@@ -1514,8 +1548,16 @@ tbody tr:hover {
   align-items: center;
   gap: 8px;
   color: #214b3b;
-  font: 800 10px Manrope, sans-serif;
-  letter-spacing: 0.65px;
+}
+
+.login-mobile-brand img {
+  display: block;
+  width: 202px;
+  max-width: 52vw;
+  height: auto;
+  max-height: 44px;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .login-mobile-brand-icon {
@@ -3311,7 +3353,7 @@ table {
   padding-left: 0;
 }
 
-.app-shell.sidebar-collapsed .brand > div:last-child,
+.app-shell.sidebar-collapsed .brand-wordmark,
 .app-shell.sidebar-collapsed .side-caption,
 .app-shell.sidebar-collapsed .sidebar-nav-heading,
 .app-shell.sidebar-collapsed .sidebar-bottom {
