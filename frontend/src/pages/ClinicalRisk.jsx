@@ -8,7 +8,7 @@ const INITIAL_FEATURES = {
   VISIT_TYPE: "Diagnosis",
   ADMISSION_MONTH: "6",
   ADMISSION_WEEKDAY: "2",
-  ADMISSION_HOUR: "10",
+  ADMISSION_HOUR: "10:00",
   PRIOR_VISIT_COUNT: "1",
 };
 
@@ -16,7 +16,6 @@ const NUMERIC_RULES = {
   AGE_AT_VISIT: { label: "Age at Visit", min: 0, max: 120 },
   ADMISSION_MONTH: { label: "Admission Month", min: 1, max: 12 },
   ADMISSION_WEEKDAY: { label: "Admission Weekday", min: 0, max: 6 },
-  ADMISSION_HOUR: { label: "Admission Hour", min: 0, max: 23 },
   PRIOR_VISIT_COUNT: { label: "Prior Visit Count", min: 0 },
 };
 
@@ -102,7 +101,12 @@ export default function ClinicalRisk() {
       : (modelStatus?.format || "UBJSON").toUpperCase();
 
   function updateFeature(event) {
-    const { name, value } = event.target;
+    const { name } = event.target;
+    let { value } = event.target;
+    if (name === "ADMISSION_HOUR" && value) {
+      const hour = value.split(":")[0];
+      value = `${hour.padStart(2, "0")}:00`;
+    }
     setFeatures((current) => ({ ...current, [name]: value }));
     setLosResult(null);
     setSubsequentResult(null);
@@ -140,7 +144,7 @@ export default function ClinicalRisk() {
       VISIT_TYPE: features.VISIT_TYPE || null,
       ADMISSION_MONTH: toNumberOrNull(features.ADMISSION_MONTH),
       ADMISSION_WEEKDAY: toNumberOrNull(features.ADMISSION_WEEKDAY),
-      ADMISSION_HOUR: toNumberOrNull(features.ADMISSION_HOUR),
+      ADMISSION_HOUR: features.ADMISSION_HOUR ? Number(features.ADMISSION_HOUR.split(":")[0]) : null,
       PRIOR_VISIT_COUNT: toNumberOrNull(features.PRIOR_VISIT_COUNT),
     };
 
@@ -272,7 +276,6 @@ export default function ClinicalRisk() {
             <label className="filter-field">
               <span>Gender</span>
               <select name="GENDER" value={features.GENDER} onChange={updateFeature}>
-                <option value="">Missing</option>
                 <option value="Female">Female</option>
                 <option value="Male">Male</option>
                 <option value="Other">Other</option>
@@ -289,16 +292,25 @@ export default function ClinicalRisk() {
             </label>
 
             <label className="filter-field">
-              <span>Admission Month (1–12)</span>
-              <input
-                type="number"
+              <span>Admission Month</span>
+              <select
                 name="ADMISSION_MONTH"
-                min="1"
-                max="12"
-                step="1"
                 value={features.ADMISSION_MONTH}
                 onChange={updateFeature}
-              />
+              >
+                <option value="1">January</option>
+                <option value="2">February</option>
+                <option value="3">March</option>
+                <option value="4">April</option>
+                <option value="5">May</option>
+                <option value="6">June</option>
+                <option value="7">July</option>
+                <option value="8">August</option>
+                <option value="9">September</option>
+                <option value="10">October</option>
+                <option value="11">November</option>
+                <option value="12">December</option>
+              </select>
             </label>
 
             <label className="filter-field">
@@ -315,15 +327,14 @@ export default function ClinicalRisk() {
             </label>
 
             <label className="filter-field">
-              <span>Admission Hour (0–23)</span>
+              <span>Time of Admission</span>
               <input
-                type="number"
+                type="time"
                 name="ADMISSION_HOUR"
-                min="0"
-                max="23"
-                step="1"
+                step="3600"
                 value={features.ADMISSION_HOUR}
                 onChange={updateFeature}
+                aria-label="Time of Admission (hour only)"
               />
             </label>
 
