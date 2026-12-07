@@ -62,9 +62,9 @@ The prediction endpoints accept a defined seven-feature input contract. Their ou
 
 ## Data protection
 
-- The public full-API configuration is intended for the approved synthetic project database only.
+- The public API is intended to use the approved synthetic project database only.
 - Never point the public API at live hospital data or a database containing real patient information.
-- The current role selector is not server-side authentication. Full API endpoints are publicly reachable unless a separate authentication layer is implemented.
+- The current role selector is not server-side authentication. Public API endpoints are reachable unless a separate authentication layer is implemented.
 - Keep credentials, connection JSON, TLS CA files, populated database dumps, and private exports out of version control.
 - Review files, notebook outputs, logs, and staged changes before committing.
 
