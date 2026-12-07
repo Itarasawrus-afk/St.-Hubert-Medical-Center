@@ -1,6 +1,7 @@
+from decimal import Decimal
+
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import text
-from decimal import Decimal
 
 from app.database.connection import SessionLocal
 
@@ -23,20 +24,23 @@ def get_workforce_summary():
     db = SessionLocal()
 
     try:
+        # Use the populated source tables directly. vw_department_workforce
+        # is defined in the optional empty-preview schema, not as a required
+        # deployment migration for the project's populated database.
         query = text("""
             SELECT
-                COUNT(*) AS total_departments,
-                COALESCE(SUM(staff_records), 0) AS total_staff_records,
-                COALESCE(SUM(distinct_staff_members), 0)
-                    AS total_department_staff_members,
-                COALESCE(SUM(sum_recorded_annual_salary), 0)
+                COUNT(DISTINCT d.DEP_ID) AS total_departments,
+                COUNT(s.STAFF_RECORD_ID) AS total_staff_records,
+                COUNT(DISTINCT s.STF_ID) AS total_department_staff_members,
+                COALESCE(SUM(COALESCE(s.SAL_YR, 0)), 0)
                     AS total_recorded_annual_salary,
-                COALESCE(SUM(sum_recorded_monthly_salary), 0)
+                COALESCE(SUM(COALESCE(s.SAL_MN, 0)), 0)
                     AS total_recorded_monthly_salary
-            FROM vw_department_workforce
+            FROM dpmt d
+            LEFT JOIN stff s ON s.DEP_ID = d.DEP_ID
         """)
 
-        result = db.execute(query).mappings().first()
+        result = db.execute(query).mappings().one()
 
         return {
             "success": True,
@@ -47,7 +51,7 @@ def get_workforce_summary():
     except Exception:
         raise HTTPException(
             status_code=500,
-            detail="Unable to retrieve workforce summary."
+            detail="Unable to retrieve workforce summary from the department and staff tables."
         )
 
     finally:
@@ -61,19 +65,22 @@ def get_workforce_departments():
     try:
         query = text("""
             SELECT
-                DEP_ID,
-                DEP_NAME,
-                DEP_LOC,
-                distinct_staff_members,
-                staff_records,
-                sum_recorded_annual_salary,
-                sum_recorded_monthly_salary
-            FROM vw_department_workforce
-            ORDER BY distinct_staff_members DESC
+                d.DEP_ID,
+                d.DEP_NAME,
+                d.DEP_LOC,
+                COUNT(DISTINCT s.STF_ID) AS distinct_staff_members,
+                COUNT(s.STAFF_RECORD_ID) AS staff_records,
+                COALESCE(SUM(COALESCE(s.SAL_YR, 0)), 0)
+                    AS sum_recorded_annual_salary,
+                COALESCE(SUM(COALESCE(s.SAL_MN, 0)), 0)
+                    AS sum_recorded_monthly_salary
+            FROM dpmt d
+            LEFT JOIN stff s ON s.DEP_ID = d.DEP_ID
+            GROUP BY d.DEP_ID, d.DEP_NAME, d.DEP_LOC
+            ORDER BY distinct_staff_members DESC, d.DEP_NAME
         """)
 
         results = db.execute(query).mappings().all()
-
         departments = [
             convert_decimals(dict(row))
             for row in results
@@ -88,7 +95,7 @@ def get_workforce_departments():
     except Exception:
         raise HTTPException(
             status_code=500,
-            detail="Unable to retrieve department workforce records."
+            detail="Unable to retrieve department workforce records from the department and staff tables."
         )
 
     finally:
