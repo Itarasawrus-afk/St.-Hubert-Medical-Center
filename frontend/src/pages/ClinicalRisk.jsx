@@ -96,6 +96,10 @@ export default function ClinicalRisk() {
 
   const modelsLoaded =
     modelStatus?.success === true && modelStatus.status === "loaded";
+  const inferenceFormatLabel =
+    modelStatus?.format?.toLowerCase() === "ubj"
+      ? "UBJSON"
+      : (modelStatus?.format || "UBJSON").toUpperCase();
 
   function updateFeature(event) {
     const { name, value } = event.target;
@@ -215,7 +219,7 @@ export default function ClinicalRisk() {
         {modelsLoaded ? (
           <div className="notice">
             Both XGBoost models are loaded. Inference Format:{" "}
-            <strong>{modelStatus.format?.toUpperCase() || "UBJSON"}</strong>.
+            <strong>{inferenceFormatLabel}</strong>.
           </div>
         ) : (
           <div className="notice warning">
