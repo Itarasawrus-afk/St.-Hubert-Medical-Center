@@ -575,8 +575,6 @@ button {
 }
 
 .form-group input[type="date"] {
-  appearance: none;
-  -webkit-appearance: none;
   min-height: 42px;
   text-align: left;
   font-variant-numeric: tabular-nums;
