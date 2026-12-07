@@ -103,6 +103,10 @@ export default function ClinicalRisk() {
   function updateFeature(event) {
     const { name } = event.target;
     let { value } = event.target;
+    if (name === "AGE_AT_VISIT") {
+      value = value.replace(/\\D/g, "");
+      if (value !== "" && Number(value) > 120) value = "120";
+    }
     if (name === "ADMISSION_HOUR" && value) {
       const hour = value.split(":")[0];
       value = `${hour.padStart(2, "0")}:00`;
@@ -263,11 +267,13 @@ export default function ClinicalRisk() {
             <label className="filter-field">
               <span>Age at Visit</span>
               <input
-                type="number"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 name="AGE_AT_VISIT"
                 min="0"
                 max="120"
-                step="1"
+                maxLength={3}
                 value={features.AGE_AT_VISIT}
                 onChange={updateFeature}
               />
