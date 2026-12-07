@@ -54,12 +54,20 @@ export function getFlowRangeStart(range, referenceDate = new Date()) {
   return start;
 }
 
-export function groupPatientFlow(rows = [], range = "monthly", referenceDate = new Date()) {
-  const start = getFlowRangeStart(range, referenceDate);
-  const validRows = rows
+export function groupPatientFlow(rows = [], range = "monthly", referenceDate = null) {
+  const parsedRows = rows
     .map((row) => ({ ...row, parsedDate: parseFlowDate(row.date) }))
-    .filter((row) => row.parsedDate && (!start || row.parsedDate >= start))
+    .filter((row) => row.parsedDate)
     .sort((a, b) => a.parsedDate - b.parsedDate);
+
+  // Historical datasets may end well before today. Anchor "last N" ranges
+  // to the newest available record so recent-period selections stay useful.
+  const latestAvailableDate = parsedRows.at(-1)?.parsedDate || new Date();
+  const rangeAnchor = referenceDate || latestAvailableDate;
+  const start = getFlowRangeStart(range, rangeAnchor);
+  const validRows = parsedRows.filter(
+    (row) => !start || row.parsedDate >= start
+  );
 
   const grouped = new Map();
   for (const row of validRows) {
