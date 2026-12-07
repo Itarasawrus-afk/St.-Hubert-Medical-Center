@@ -1376,56 +1376,6 @@ tbody tr:hover {
   filter: blur(5px);
 }
 
-.login-brand {
-  display: flex;
-  width: min(300px, 100%);
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 13px 20px 12px;
-  border-radius: 10px;
-  background: #ffffff;
-}
-
-.login-brand-wordmark {
-  display: grid;
-  width: 100%;
-  justify-items: center;
-  gap: 4px;
-  color: #103f34;
-  text-align: center;
-}
-
-.login-brand-wordmark strong {
-  color: #103f34;
-  font: 700 37px/1.02 Georgia, "Times New Roman", serif;
-  letter-spacing: -1.1px;
-  text-transform: none;
-}
-
-.login-brand-wordmark span {
-  color: #123d32;
-  font: 700 13px/1.2 Arial, Helvetica, sans-serif;
-  letter-spacing: 3.2px;
-}
-
-.login-brand-wordmark .login-brand-divider {
-  display: block;
-  width: 94%;
-  height: 1.5px;
-  margin: 3px 0 4px;
-  background: #123d32;
-}
-
-.login-brand-wordmark em {
-  color: #0e7567;
-  font: 600 18px/1.2 Arial, Helvetica, sans-serif;
-  font-style: normal;
-  letter-spacing: 5.5px;
-}
-
-
-
 .login-brand-mark {
   display: grid;
   width: 46px;
