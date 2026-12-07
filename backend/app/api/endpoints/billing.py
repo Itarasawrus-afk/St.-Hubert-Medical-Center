@@ -25,7 +25,7 @@ def get_billing_summary(
             COALESCE(AVG(BILL_AMT), 0) AS average_bill_amount
         FROM bill
         WHERE (:start_date IS NULL OR BILL_DATE >= :start_date)
-          AND (:end_date IS NULL OR BILL_DATE <= :end_date)
+          AND (:end_date IS NULL OR BILL_DATE < DATE_ADD(:end_date, INTERVAL 1 DAY))
     """)
 
     try:
