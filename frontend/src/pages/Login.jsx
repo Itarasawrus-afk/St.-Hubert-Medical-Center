@@ -15,15 +15,6 @@ export default function Login({ onDemoAccess, publicAggregate }) {
       <section className="login-showcase" aria-label="St. Hubert Medical Center">
         <div className="login-showcase-glow" aria-hidden="true" />
 
-        <div className="login-brand">
-          <div className="login-brand-wordmark">
-            <strong>St. Hubert</strong>
-            <span>MEDICAL CENTER</span>
-            <span className="login-brand-divider" aria-hidden="true" />
-            <em>BI PORTAL</em>
-          </div>
-        </div>
-
         <div className="login-showcase-copy">
           <p className="login-overline">BUSINESS INTELLIGENCE PORTAL</p>
           <h1>Better visibility.<br /><span className="login-coordination-line">Better coordination.</span><br /><em>Better care.</em></h1>
