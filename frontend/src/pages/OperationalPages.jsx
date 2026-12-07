@@ -342,6 +342,17 @@ export function BedManagement() {
         subtitle="Maintain room assignments and monitor current bed-status distribution."
         action={<button className="primary-button" type="button" onClick={() => { setEditingId(null); setForm({ unit: demoBeds[0]?.unit || "", room: "", bed: "A", patient: "", status: "Ready", note: "" }); setFormOpen((open) => !open); }}>{formOpen ? "Close Form" : "Add Bed"}</button>}
       />
+      <div className="notice" role="note">
+        <BedDouble size={17} />
+        <span>
+          <strong>Synthetic demonstration data:</strong> All bed records,
+          room assignments, patient labels, statuses, and unit counts on this
+          page are manually created sample data. They are not contained in the
+          original dataset, are not sourced from the hospital EHR, and do not
+          represent live bed availability. Do not use them for actual patient
+          placement or operational decisions.
+        </span>
+      </div>
       <div className="metric-grid four">
         <MetricCard label="Occupied Beds" value={occupied} detail="Beds currently marked occupied" />
         <MetricCard label="Ready For Placement" value={ready} detail="Beds marked ready" />
