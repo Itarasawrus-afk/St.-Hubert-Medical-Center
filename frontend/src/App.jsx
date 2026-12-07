@@ -150,7 +150,7 @@ const NAVIGATION_GROUPS = [
 const PAGE_TITLES = {
   "/": "Executive BI Dashboard",
   "/flow": "Patient Flow & LOS",
-  "/beds": "Patient Flow & Bed Management",
+  "/beds": "Bed Management",
   "/risk": "Clinical Risk & Workflow",
   "/patients": "Patient Directory",
   "/intake": "Patient Intake",
