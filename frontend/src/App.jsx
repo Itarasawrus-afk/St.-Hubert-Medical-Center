@@ -107,14 +107,14 @@ const ROLE_PERMISSIONS = {
 
 const NAVIGATION_GROUPS = [
   {
-    label: "OVERVIEW",
+    label: "Overview",
     items: [
       { label: "Executive Dashboard", path: "/", icon: LayoutDashboard },
       { label: "Billing BI", path: "/billing", icon: ReceiptText },
     ],
   },
   {
-    label: "CLINICAL OPERATIONS",
+    label: "Clinical Operations",
     items: [
       { label: "Patient Flow & Length of Stay", path: "/flow", icon: Activity },
       { label: "Bed Management", path: "/beds", icon: BedDouble },
@@ -124,7 +124,7 @@ const NAVIGATION_GROUPS = [
     ],
   },
   {
-    label: "PEOPLE & DEPARTMENTS",
+    label: "People & Departments",
     items: [
       { label: "Physician & Shift Schedules", path: "/schedules", icon: CalendarDays },
       { label: "Department Directory", path: "/departments", icon: Building2 },
@@ -134,7 +134,7 @@ const NAVIGATION_GROUPS = [
     ],
   },
   {
-    label: "SUPPLY & GOVERNANCE",
+    label: "Supply & Governance",
     items: [
       { label: "Inventory Management", path: "/inventory", icon: Package },
       { label: "Documents & Policies", path: "/documents", icon: FileText },
