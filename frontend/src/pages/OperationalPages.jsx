@@ -897,6 +897,7 @@ export function HrPayroll({ role = "Hospital Staff" }) {
   const isAdmin = role === "Administrator";
   const defaultEmployeeId = role === "Management" ? "STF-011" : "STF-009";
   const [employeeId, setEmployeeId] = useState(defaultEmployeeId);
+  useEffect(() => setEmployeeId(defaultEmployeeId), [defaultEmployeeId]);
   const employee = HR_DEMO_EMPLOYEES.find((item) => item.id === employeeId) || HR_DEMO_EMPLOYEES[0];
   const [requests, setRequests] = useSessionState("st-hubert-hr-leave-requests-v3", INITIAL_HR_LEAVE_REQUESTS);
   const [leaveType, setLeaveType] = useState("Vacation leave");
