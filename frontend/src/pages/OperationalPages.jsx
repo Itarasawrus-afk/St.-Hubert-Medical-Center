@@ -10,6 +10,7 @@ import {
   Search,
   Users,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import Panel from "../components/Panel";
 import { ErrorState, Loading } from "../components/State";
