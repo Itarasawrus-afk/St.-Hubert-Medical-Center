@@ -1002,7 +1002,7 @@ export function HrPayroll({ role = "Hospital Staff" }) {
         </div>
       )}
 
-      <div className="ops-two-column">
+      <div className={isAdmin ? "ops-two-column hr-admin-grid" : "ops-two-column"}>
         {!isAdmin && (
           <Panel title="Submit Time-Off Request" subtitle="Requests are sent to the administrator for review.">
             <form className="ops-form-stack" onSubmit={submit}>
