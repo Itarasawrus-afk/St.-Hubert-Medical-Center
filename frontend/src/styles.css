@@ -4110,3 +4110,96 @@ table {
     flex: 1 1 140px;
   }
 }
+
+
+/* Responsive refinements for the shared header and patient intake form. */
+.topbar-heading {
+  flex: 1 1 auto;
+}
+
+.topbar-title-group {
+  overflow: hidden;
+}
+
+.topbar-title {
+  overflow-wrap: anywhere;
+}
+
+.ops-intake-layout {
+  width: 100%;
+  align-items: start;
+}
+
+.ops-intake-layout > .panel {
+  min-width: 0;
+}
+
+.ops-intake-layout .ops-form-grid > label {
+  min-width: 0;
+}
+
+.ops-intake-layout .ops-form-grid input,
+.ops-intake-layout .ops-form-grid select {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.brand-icon img,
+.login-brand > img,
+.login-mobile-brand img {
+  object-position: center;
+}
+
+@media (min-width: 701px) and (max-width: 980px) {
+  .topbar {
+    height: auto;
+    min-height: 76px;
+    gap: 12px;
+    padding: 12px 20px;
+  }
+
+  .topbar-controls {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .role-display {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .role-display-label {
+    display: none;
+  }
+
+  .ops-intake-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .topbar {
+    height: auto;
+    min-height: 62px;
+    gap: 8px;
+  }
+
+  .topbar-heading {
+    min-width: 0;
+  }
+
+  .topbar-controls {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+
+  .ops-intake-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .ops-intake-layout .ops-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
