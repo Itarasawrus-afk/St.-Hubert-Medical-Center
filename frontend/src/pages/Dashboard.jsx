@@ -23,6 +23,7 @@ import { api } from "../api";
 import MetricCard from "../components/MetricCard";
 import Panel from "../components/Panel";
 import { Loading, ErrorState, EmptyState } from "../components/State";
+import { groupPatientFlow } from "../utils/analytics";
 
 
 export default function Dashboard({ publicAggregate = false }) {
@@ -31,6 +32,7 @@ export default function Dashboard({ publicAggregate = false }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [chartRange, setChartRange] = useState("monthly");
 
   const load = useCallback(async (force = false) => {
     if (force) {
@@ -94,12 +96,14 @@ export default function Dashboard({ publicAggregate = false }) {
     return <ErrorState message={error} />;
   }
 
-  const flow = (trends?.patient_flow || [])
-    .slice(-14)
-    .map((item) => ({
-      date: publicAggregate ? item.flow_date : String(item.flow_date).slice(5),
-      visits: publicAggregate && item.visit_entries == null ? null : Number(item.visit_entries || 0)
-    }));
+  const flow = (trends?.patient_flow || []).map((item) => ({
+    date: item.flow_date,
+    visits: item.visit_entries == null ? null : Number(item.visit_entries),
+    distinctPatients: item.distinct_patients_entered == null
+      ? null
+      : Number(item.distinct_patients_entered),
+  }));
+  const chartData = groupPatientFlow(flow, chartRange);
 
   const fmt = (value) =>
     publicAggregate && value == null ? "—" : Number(value || 0).toLocaleString();
@@ -115,7 +119,7 @@ export default function Dashboard({ publicAggregate = false }) {
         <div>
           <p className="eyebrow">OVERVIEW</p>
 
-          <h1>Executive dashboard</h1>
+          <h1>Executive Dashboard</h1>
 
           <p className="page-subtitle">
             Historical hospital activity and operational indicators from the analytics database.
@@ -147,26 +151,26 @@ export default function Dashboard({ publicAggregate = false }) {
       <div className="metric-grid">
 
         <MetricCard
-          label="Total patient records"
-          value={fmt(data.total_patients)}
+          label="Total Patient Records"
+          value={<>{fmt(data.total_patients)} <span className="metric-unit">patient records</span></>}
           icon={Users}
         />
 
         <MetricCard
-          label="Total visit records"
-          value={fmt(data.total_visits)}
+          label="Total Visit Records"
+          value={<>{fmt(data.total_visits)} <span className="metric-unit">visit records</span></>}
           icon={Activity}
         />
 
         <MetricCard
-          label="Total appointment records"
-          value={fmt(data.total_appointments)}
+          label="Total Appointment Records"
+          value={<>{fmt(data.total_appointments)} <span className="metric-unit">appointments</span></>}
           icon={CalendarDays}
         />
 
         <MetricCard
-          label="Total billing records"
-          value={fmt(data.total_billing_records)}
+          label="Total Billing Records"
+          value={<>{fmt(data.total_billing_records)} <span className="metric-unit">billing records</span></>}
           icon={ReceiptText}
         />
 
@@ -176,16 +180,33 @@ export default function Dashboard({ publicAggregate = false }) {
 
       <div className="two-column">
 
-        <Panel
-          title="Patient flow"
+        <div className="page-stack dashboard-chart-column">
+          <div className="chart-range-control">
+            <label htmlFor="dashboard-flow-range">Patient Flow Range</label>
+            <select
+              id="dashboard-flow-range"
+              value={chartRange}
+              onChange={(event) => setChartRange(event.target.value)}
+            >
+              <option value="weekly">Weekly · Last 12 Weeks</option>
+              <option value="monthly">Monthly · Last 12 Months</option>
+              <option value="6months">Last 6 Months</option>
+              <option value="1year">Last 1 Year</option>
+              <option value="5years">Last 5 Years</option>
+              <option value="10years">Last 10 Years</option>
+              <option value="all">All Available Data</option>
+            </select>
+          </div>
+          <Panel
+          title="Patient Flow"
           subtitle={publicAggregate
-            ? "Monthly visit entries · latest 14 months"
-            : "Daily visit entries · latest 14 available dates"}
+            ? "Monthly visit entries · Latest 14 Available Months"
+            : "Patient-flow entries grouped by the selected reporting period."}
         >
-          {flow.length > 0 ? (
+          {chartData.length > 0 ? (
             <div className="chart-wrap">
               <ResponsiveContainer width="100%" height={270}>
-                <BarChart data={flow}>
+                <BarChart data={chartData}>
 
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -212,9 +233,10 @@ export default function Dashboard({ publicAggregate = false }) {
             <EmptyState message="No patient-flow trend records returned." />
           )}
         </Panel>
+        </div>
 
         <Panel
-          title="Length of stay"
+          title="Length of Stay"
           subtitle="Source-derived visit duration"
         >
 
@@ -223,7 +245,7 @@ export default function Dashboard({ publicAggregate = false }) {
 
             <strong>
               {los.average_los_days != null
-                ? Number(los.average_los_days).toFixed(2)
+                ? Math.round(Number(los.average_los_days))
                 : "—"}
 
               {los.average_los_days != null && <small> days</small>}
@@ -231,33 +253,22 @@ export default function Dashboard({ publicAggregate = false }) {
           </div>
 
           <div className="mini-stats">
-
             <div>
-              <span>Total visits</span>
-              <b>{fmt(los.total_visits)}</b>
+              <span>Minimum LOS</span>
+              <b>{los.minimum_los_days != null ? `${Math.round(Number(los.minimum_los_days))} days` : "—"}</b>
             </div>
-
-            {!publicAggregate && (
-              <>
-                <div>
-                  <span>Minimum LOS</span>
-                  <b>
-                    {los.minimum_los_days != null
-                      ? `${Number(los.minimum_los_days).toFixed(2)} days`
-                      : "—"}
-                  </b>
-                </div>
-
-                <div>
-                  <span>Maximum LOS</span>
-                  <b>
-                    {los.maximum_los_days != null
-                      ? `${Number(los.maximum_los_days).toFixed(2)} days`
-                      : "—"}
-                  </b>
-                </div>
-              </>
-            )}
+            <div>
+              <span>Maximum LOS</span>
+              <b>{los.maximum_los_days != null ? `${Math.round(Number(los.maximum_los_days))} days` : "—"}</b>
+            </div>
+            <div>
+              <span>Visits Over 30 Days</span>
+              <b>{los.stays_over_30_days != null ? <>{fmt(los.stays_over_30_days)} visits</> : "—"}</b>
+            </div>
+            <div>
+              <span>Visits Over 90 Days</span>
+              <b>{los.stays_over_90_days != null ? <>{fmt(los.stays_over_90_days)} visits</> : "—"}</b>
+            </div>
           </div>
 
           {los.interpretation_note && (

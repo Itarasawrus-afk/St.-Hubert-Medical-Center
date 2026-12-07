@@ -24,7 +24,7 @@ The application uses three main runtime components:
 2. **Backend:** FastAPI exposes REST endpoints under `/api/v1`, reads the configured MySQL database, and serves the integrated prediction endpoints.
 3. **Database:** MySQL provides the relational data used by the BI API.
 
-The frontend and backend are separate services. The current GitHub Actions deployment workflow prepares and deploys the static frontend site; it does not deploy the FastAPI backend. Backend hosting and database connectivity require a separate deployment configuration.
+The frontend and backend are separate services. The frontend uses the existing same-origin /api/v1 FastAPI service; the former public aggregate snapshot mode is not part of the current frontend release path. The GitHub Actions workflow deploys the static frontend only and does not change backend hosting, database connectivity, or Nginx routing. See the Deployment Overview.
 
 ## Quick start
 
@@ -62,10 +62,11 @@ The prediction endpoints accept a defined seven-feature input contract. Their ou
 
 ## Data protection
 
-- Use only authorized data and approved environments.
-- Keep credentials and populated patient-level databases out of version control.
-- Review files, notebook outputs, logs, and staged changes for personal or sensitive information before committing.
-- Use the supplied environment templates as examples; never publish real secrets.
+- The public API is intended to use the approved synthetic project database only.
+- Never point the public API at live hospital data or a database containing real patient information.
+- The current role selector is not server-side authentication. Public API endpoints are reachable unless a separate authentication layer is implemented.
+- Keep credentials, connection JSON, TLS CA files, populated database dumps, and private exports out of version control.
+- Review files, notebook outputs, logs, and staged changes before committing.
 
 ## Project status
 

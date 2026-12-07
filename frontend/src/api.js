@@ -5,13 +5,21 @@ const API_BASE =
 
 export async function checkApiReadiness(signal) {
   const response = await fetch(`${API_BASE}/health`, { signal });
-  if (!response.ok) return { ready: false, readOnly: true };
+  if (!response.ok) {
+    return { ready: false, readOnly: true, publicAggregate: false };
+  }
+
   const status = await response.json();
-  const publicAggregate = status.publication_mode === "public_aggregate";
+  // Use the deployed API's database/read-only health contract.
+  // Do not require a deployment-specific publication_mode field.
+  const databaseAvailable =
+    status.database_status === "connected" &&
+    status.read_only !== true;
+
   return {
-    ready: publicAggregate || status.database_status === "connected",
-    readOnly: publicAggregate || status.read_only === true,
-    publicAggregate,
+    ready: databaseAvailable,
+    readOnly: !databaseAvailable,
+    publicAggregate: false,
   };
 }
 
@@ -400,6 +408,14 @@ export const api = {
 
   workforceSummary: (options) =>
     request("/workforce/summary", options),
+
+  workforceDepartments: (options) =>
+    request("/workforce/departments", options),
+
+  inventoryMovements: (startDate, endDate, page = 1, pageSize = 20, options) => {
+    const query = buildQuery({ start_date: startDate, end_date: endDate, page, page_size: pageSize });
+    return request(`/inventory/movements?${query}`, options);
+  },
 
   // ----------------------------------------------------------
   // RESEARCH-ONLY XGBOOST INFERENCE

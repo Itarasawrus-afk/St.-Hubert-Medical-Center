@@ -20,6 +20,7 @@ import {
 } from "recharts";
 
 import { api } from "../api";
+import { groupPatientFlow } from "../utils/analytics";
 import MetricCard from "../components/MetricCard";
 import Panel from "../components/Panel";
 import {
@@ -44,7 +45,7 @@ function formatDays(value) {
     return "—";
   }
 
-  return `${Number(value).toFixed(2)} days`;
+  return `${Math.round(Number(value))} days`;
 }
 
 function formatDate(value) {
@@ -71,6 +72,7 @@ export default function PatientFlow({ publicAggregate = false }) {
   const [visits, setVisits] = useState(null);
   const [los, setLos] = useState(null);
   const [flow, setFlow] = useState([]);
+  const [chartRange, setChartRange] = useState("monthly");
 
   const [filterOptions, setFilterOptions] = useState({
     minimum_admission_date: "",
@@ -314,7 +316,7 @@ export default function PatientFlow({ publicAggregate = false }) {
   // CHART DATA
   // ==========================================================
 
-  const chartData = flow.slice(-30);
+  const chartData = groupPatientFlow(flow, chartRange);
 
 
   // ==========================================================
@@ -335,7 +337,7 @@ export default function PatientFlow({ publicAggregate = false }) {
           </p>
 
           <h1>
-            Patient flow & length of stay
+            Patient Flow & Length of Stay
           </h1>
 
           <p className="page-subtitle">
@@ -377,41 +379,49 @@ export default function PatientFlow({ publicAggregate = false }) {
           value={formatDays(los?.average_los_days)}
         />
 
-        {publicAggregate ? (
-          <MetricCard label="Total visits" value={los?.total_visits == null ? "—" : formatNumber(los.total_visits)} />
-        ) : (
-          <>
-            <MetricCard
-              label="Minimum LOS"
-              value={formatDays(los?.minimum_los_days)}
-            />
+        <MetricCard
+          label="Minimum LOS"
+          value={formatDays(los?.minimum_los_days)}
+        />
 
-            <MetricCard
-              label="Maximum LOS"
-              value={formatDays(los?.maximum_los_days)}
-            />
+        <MetricCard
+          label="Maximum LOS"
+          value={formatDays(los?.maximum_los_days)}
+        />
 
-            <MetricCard
-              label="Visits over 30 days"
-              value={formatNumber(los?.stays_over_30_days)}
-            />
+        <MetricCard
+          label="Visits Over 30 Days"
+          value={los?.stays_over_30_days == null ? "—" : <>{formatNumber(los.stays_over_30_days)} <span className="metric-unit">visits</span></>}
+        />
 
-            <MetricCard
-              label="Visits over 90 days"
-              value={formatNumber(los?.stays_over_90_days)}
-            />
-          </>
-        )}
+        <MetricCard
+          label="Visits Over 90 Days"
+          value={los?.stays_over_90_days == null ? "—" : <>{formatNumber(los.stays_over_90_days)} <span className="metric-unit">visits</span></>}
+        />
       </div>
 
 
       {/* PATIENT FLOW CHART */}
 
+      <div className="chart-range-control">
+        <label htmlFor="flow-chart-range">Patient Flow Range</label>
+        <select
+          id="flow-chart-range"
+          value={chartRange}
+          onChange={(event) => setChartRange(event.target.value)}
+        >
+          <option value="weekly">Weekly · Last 12 Weeks</option>
+          <option value="monthly">Monthly · Last 12 Months</option>
+          <option value="6months">Last 6 Months</option>
+          <option value="1year">Last 1 Year</option>
+          <option value="5years">Last 5 Years</option>
+          <option value="10years">Last 10 Years</option>
+          <option value="all">All Available Data</option>
+        </select>
+      </div>
       <Panel
-        title={publicAggregate ? "Monthly visit entries" : "Daily patient entries"}
-        subtitle={publicAggregate
-          ? "Visit entries by admission month · latest 30 available months"
-          : "Visit entries by admission date · latest 30 available dates"}
+        title="Patient Flow"
+        subtitle="Visit entries grouped by the selected reporting period."
       >
 
         {chartData.length > 0 ? (
@@ -469,7 +479,7 @@ export default function PatientFlow({ publicAggregate = false }) {
 
       {!publicAggregate && (
         <Panel
-          title="Visit records"
+          title="Visit Records"
           subtitle={`${formatNumber(pagination.total_records)} total records`}
         >
 

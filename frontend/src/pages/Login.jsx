@@ -2,9 +2,9 @@ import { useState } from "react";
 import { ArrowRight, Building2, HeartPulse, ShieldCheck } from "lucide-react";
 
 const ROLE_DESCRIPTIONS = {
-  Administrator: "Access all modules enabled for the demonstration.",
-  "Hospital Staff": "Access patient and clinical workflow modules.",
-  Management: "Access executive, operational, and billing views.",
+  Administrator: "Access all available administration, clinical, finance, and support modules.",
+  "Hospital Staff": "Access patient care, clinical operations, schedules, and staff services.",
+  Management: "Access executive reporting, finance, workforce, and operational oversight.",
 };
 
 export default function Login({ onDemoAccess, publicAggregate }) {
@@ -27,7 +27,7 @@ export default function Login({ onDemoAccess, publicAggregate }) {
 
         <div className="login-showcase-copy">
           <p className="login-overline">BUSINESS INTELLIGENCE PORTAL</p>
-          <h1>Better visibility.<br />Better coordination.<br /><em>Better care.</em></h1>
+          <h1>Better visibility.<br /><span className="login-coordination-line">Better coordination.</span><br /><em>Better care.</em></h1>
           <p className="login-showcase-description">
             An integrated view of hospital performance, patient flow, workforce,
             and inventory to support informed decisions across the medical center.
@@ -115,30 +115,29 @@ export default function Login({ onDemoAccess, publicAggregate }) {
             <span className="login-mobile-brand-icon"><Building2 size={19} /></span>
             ST. HUBERT MEDICAL CENTER
           </span>
-          <span className="login-demo-label"><span /> DEMONSTRATION PORTAL</span>
+          <span className="login-demo-label"><span /> PORTAL ACCESS</span>
         </div>
 
         <div className="login-card">
           <div className="login-card-icon">
             <ShieldCheck size={23} strokeWidth={1.8} />
           </div>
-          <p className="login-card-eyebrow">WELCOME</p>
-          <h2>Welcome to St. Hubert</h2>
+          <h2>Welcome to St. Hubert Medical Center!</h2>
           <p className="login-card-description">
-            Access the hospital's integrated intelligence and management portal.
+            Access the hospital's integrated intelligence and management&nbsp;portal.
           </p>
 
           <div className="login-access-box">
             <div className="login-access-heading">
               <div>
-                <strong>Choose your access role</strong>
-                <span>Select the hospital role you want to use for this session.</span>
+                <strong>Select Your Role</strong>
+                <span>Choose the access level for this&nbsp;session.</span>
               </div>
-              <span className="login-access-status">DEMO</span>
+              <span className="login-access-status">ACCESS</span>
             </div>
 
             <div className="login-role-field">
-              <label htmlFor="login-demo-role">Demonstration role</label>
+              <label htmlFor="login-demo-role">Access Role</label>
               <select
                 id="login-demo-role"
                 value={selectedRole}
@@ -156,21 +155,20 @@ export default function Login({ onDemoAccess, publicAggregate }) {
               type="button"
               onClick={() => onDemoAccess(selectedRole)}
             >
-              <span>Continue with Demo Access</span>
+              <span>Continue to Portal</span>
               <span className="login-demo-button-icon"><ArrowRight size={19} /></span>
             </button>
 
             <p className="login-access-note">
-              No username or password is required for this academic demonstration.
-              {publicAggregate && " Patient records shown in the demo are fictional."}
+              Select a role to continue. Access is limited to the permissions assigned to that role.
             </p>
           </div>
 
           <div className="login-info-note">
             <ShieldCheck size={17} />
             <p>
-              Your selected role stays active for this session. To use a different
-              role, log out and return to this page.
+              Your selected role remains active for this session. To change roles,
+              log out and sign in again.
             </p>
           </div>
         </div>

@@ -28,8 +28,12 @@ Copy `.env.example` to a local `.env` file and supply the authorized database co
 | `DB_NAME` | `st_hubert_analytics` | Database name |
 | `DB_USER` | placeholder | Database account |
 | `DB_PASSWORD` | placeholder | Database password |
+| `STHUBERT_EMPTY_PREVIEW` | `0` | Set to `1` only for the intentionally empty read-only preview |
+| `STHUBERT_DB_CONFIG` | optional private JSON path | EC2 runtime JSON containing the MySQL connection values and TLS configuration source |
 
-The actual `.env` file is local configuration and must not be committed. Use a dedicated least-privilege database account and a secrets mechanism in hosted environments. Confirm the schema and required views are present before testing BI endpoints.
+The actual `.env` file is local configuration and must not be committed. Use a dedicated database account and a secrets mechanism in hosted environments. Confirm the schema and required views are present before testing BI endpoints. The public project deployment uses the existing API and is intended to connect only to the approved synthetic database. Never configure it against a live hospital database or real patient information.
+
+For a populated project database, `STHUBERT_EMPTY_PREVIEW` must not be set to `1`. The value `1` activates the restricted empty-preview middleware, which pauses when it detects records and blocks writes and research model routes.
 
 ## Run the API
 
@@ -114,3 +118,14 @@ The integrated models are for academic research and technical demonstration only
 - [Portable XGBoost integration notes](XGBOOST_INTEGRATION_README.txt)
 - [Backend deployment handoff](DEPLOYMENT_HANDOFF.md)
 - [V2 modeling research and held-out evaluation](../predictive%20model/St_Hubert_V2/README.md)
+
+
+## Existing API deployment
+
+The frontend uses the existing same-origin `/api/v1` service. It no longer requires a `publication_mode=full_api` field; readiness uses the ordinary API health response, requiring a connected database and no read-only status.
+
+The project's public aggregate snapshot mode is not used by the current frontend release. The existing FastAPI service and Nginx/API routing are managed by the project owner or deployment administrator. Do not run a separate Nginx activation script or manually change the live API route as part of this frontend branch.
+
+The application must remain connected only to the approved synthetic project dataset. The optional `STHUBERT_EMPTY_PREVIEW` safeguard is separate from the former public aggregate snapshot mode; do not change its deployed setting without direction from the project owner or server administrator.
+
+**Public API access:** The role picker is client-side navigation, not authentication. The backend routes in this repository do not enforce per-user identity or role permissions. Keep the public dataset synthetic until server-side authentication, authorization, and audit controls are implemented and reviewed.

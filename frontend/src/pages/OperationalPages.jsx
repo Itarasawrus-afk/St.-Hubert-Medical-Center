@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BookOpen,
@@ -8,11 +8,14 @@ import {
   Hospital,
   Phone,
   Search,
+  Users,
   ShieldCheck,
   Users,
 } from "lucide-react";
 import Panel from "../components/Panel";
+import { ErrorState, Loading } from "../components/State";
 import MetricCard from "../components/MetricCard";
+import { api } from "../api";
 import {
   demoBeds,
   demoDepartments,
@@ -25,6 +28,51 @@ import {
   demoShifts,
   demoStaff,
 } from "../demoOperations";
+
+
+function useSessionState(key, initialValue) {
+  const [value, setValue] = useState(() => {
+    try {
+      const stored = window.sessionStorage.getItem(key);
+      return stored ? JSON.parse(stored) : initialValue;
+    } catch {
+      return initialValue;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // The current view remains usable when browser storage is unavailable.
+    }
+  }, [key, value]);
+
+  return [value, setValue];
+}
+
+const initialSwapRequests = [
+  {
+    id: "SWAP-001",
+    requester: "Ari Bennett",
+    requestedWith: "Omar Reed",
+    department: "Cardiology",
+    shift: "Night",
+    date: "2026-12-06",
+    reason: "Personal schedule conflict",
+    status: "Pending",
+  },
+  {
+    id: "SWAP-002",
+    requester: "Sam Rivera",
+    requestedWith: "Nia Santos",
+    department: "Internal Medicine",
+    shift: "Day",
+    date: "2026-12-07",
+    reason: "Coverage adjustment",
+    status: "Pending",
+  },
+];
 
 function PageIntro({ eyebrow, title, subtitle, action }) {
   return (
@@ -52,41 +100,68 @@ function formatCount(value) {
   return Number(value || 0).toLocaleString("en-US");
 }
 
-export function Schedules() {
-  const [department, setDepartment] = useState("All departments");
+export function Schedules({ role = "Administrator" }) {
+  const [searchParams] = useSearchParams();
+  const [department, setDepartment] = useState(searchParams.get("department") || "All departments");
   const [shift, setShift] = useState("All shifts");
+  const [shifts] = useSessionState("st-hubert-schedule-assignments", demoShifts);
+  const [requests, setRequests] = useSessionState("st-hubert-shift-swap-requests", initialSwapRequests);
   const [swapOpen, setSwapOpen] = useState(false);
-  const [swapSent, setSwapSent] = useState(false);
-  const [swapReason, setSwapReason] = useState("");
-
-  const rows = demoShifts.filter((row) =>
+  const [requestMessage, setRequestMessage] = useState("");
+  const [swapForm, setSwapForm] = useState({
+    requester: demoStaff[0]?.name || "",
+    requestedWith: demoStaff[1]?.name || "",
+    department: "Cardiology",
+    shift: "Day",
+    date: "",
+    reason: "",
+  });
+  const canReviewRequests = role === "Administrator" || role === "Management";
+  const rows = shifts.filter((row) =>
     (department === "All departments" || row.department === department) &&
     (shift === "All shifts" || row.shift === shift)
   );
+  const pendingCount = requests.filter((request) => request.status === "Pending").length;
+  const scheduledStaff = new Set(rows.map((row) => row.staff)).size;
+  const acceptedCount = requests.filter((request) => request.status === "Accepted").length;
+  const rejectedCount = requests.filter((request) => request.status === "Rejected").length;
 
   function submitSwap(event) {
     event.preventDefault();
-    setSwapSent(true);
+    if (swapForm.requester === swapForm.requestedWith) return;
+    setRequests((current) => [{
+      id: `SWAP-${Date.now()}`,
+      ...swapForm,
+      status: "Pending",
+    }, ...current]);
+    setRequestMessage("Shift-swap request added with Pending status.");
     setSwapOpen(false);
-    setSwapReason("");
+    setSwapForm((current) => ({ ...current, date: "", reason: "" }));
+  }
+
+  function updateRequestStatus(id, status) {
+    if (!canReviewRequests) return;
+    setRequests((current) => current.map((request) =>
+      request.id === id ? { ...request, status } : request
+    ));
+    setRequestMessage(`Shift-swap request status changed to ${status}.`);
   }
 
   return (
     <div className="page-stack ops-page">
       <PageIntro
         eyebrow="HUMAN CAPITAL · STAFFING"
-        title="Physician & shift schedules"
-        subtitle="Review day and night coverage, department assignments, and shift-swap requests."
-        action={<button className="primary-button" onClick={() => { setSwapOpen((value) => !value); setSwapSent(false); }}><CalendarDays size={15} /> Request shift swap</button>}
+        title="Physician & Shift Schedules"
+        subtitle="Review department coverage, shift assignments, and shift-swap requests."
       />
       <div className="metric-grid four">
-        <MetricCard label="Scheduled staff" value="48" detail="Across 8 departments" />
-        <MetricCard label="Day-shift coverage" value="26" detail="Illustrative roster" />
-        <MetricCard label="Night-shift coverage" value="22" detail="Illustrative roster" />
-        <MetricCard label="Pending swaps" value="2" detail="Demo requests" />
+        <MetricCard label="Scheduled Staff" value={scheduledStaff} detail="Unique staff in the selected roster" />
+        <MetricCard label="Pending Swap Requests" value={pendingCount} detail="Awaiting a decision" />
+        <MetricCard label="Accepted Swap Requests" value={acceptedCount} detail="Approved by an authorized role" />
+        <MetricCard label="Rejected Swap Requests" value={rejectedCount} detail="Declined by an authorized role" />
       </div>
 
-      <Panel title="Schedule overview" subtitle="Sample assignments for December 5–6, 2026">
+      <Panel title="Schedule Overview" subtitle="Filter assignments by department and shift.">
         <div className="ops-filter-row">
           <label>Department
             <select value={department} onChange={(event) => setDepartment(event.target.value)}>
@@ -99,12 +174,12 @@ export function Schedules() {
               <option>All shifts</option><option>Day</option><option>Night</option>
             </select>
           </label>
-          <span className="ops-result-count">{rows.length} sample assignments</span>
+          <span className="ops-result-count">{rows.length} schedule assignments</span>
         </div>
         {rows.length ? (
           <div className="table-scroll">
             <table>
-              <thead><tr><th>Date</th><th>Staff member</th><th>Role</th><th>Department</th><th>Hours</th><th>Shift</th><th>Status</th></tr></thead>
+              <thead><tr><th>Date</th><th>Staff Member</th><th>Role</th><th>Department</th><th>Hours</th><th>Shift</th><th>Status</th></tr></thead>
               <tbody>{rows.map((row) => (
                 <tr key={row.id}>
                   <td>{row.date}</td><td><strong>{row.staff}</strong></td><td>{row.role}</td><td>{row.department}</td>
@@ -116,169 +191,415 @@ export function Schedules() {
         ) : <EmptySearch />}
       </Panel>
 
-      <div className="ops-two-column">
-        <Panel title="On call today" subtitle="Illustrative physician coverage">
-          <div className="ops-list">
-            {demoStaff.filter((person) => person.status === "On call").slice(0, 4).map((person) => (
-              <div className="ops-list-item" key={person.id}>
-                <span className="ops-avatar">{person.name.split(" ").map((v) => v[0]).join("")}</span>
-                <div className="ops-list-main"><strong>{person.name}</strong><small>{person.title} · {person.department}</small></div>
-                <div className="ops-contact"><strong>{person.pager}</strong><small>Pager</small></div>
-              </div>
-            ))}
+      <Panel title="Shift Swap Requests" subtitle="Submit a request or review pending requests when your role allows it.">
+        <div className="ops-panel-action-row">
+          <button className="primary-button" type="button" onClick={() => setSwapOpen((open) => !open)}>
+            {swapOpen ? "Close Request Form" : "Request Shift Swap"}
+          </button>
+        </div>
+        {swapOpen && (
+          <form className="ops-form-grid ops-shift-swap-form" onSubmit={submitSwap}>
+            <label>Requesting Staff Member
+              <select value={swapForm.requester} onChange={(event) => setSwapForm((current) => ({ ...current, requester: event.target.value }))}>
+                {demoStaff.map((person) => <option key={person.id} value={person.name}>{person.name}</option>)}
+              </select>
+            </label>
+            <label>Swap With
+              <select value={swapForm.requestedWith} onChange={(event) => setSwapForm((current) => ({ ...current, requestedWith: event.target.value }))}>
+                {demoStaff.filter((person) => person.name !== swapForm.requester).map((person) => <option key={person.id} value={person.name}>{person.name}</option>)}
+              </select>
+            </label>
+            <label>Department
+              <select value={swapForm.department} onChange={(event) => setSwapForm((current) => ({ ...current, department: event.target.value }))}>
+                {demoDepartments.map((item) => <option key={item.id}>{item.name}</option>)}
+              </select>
+            </label>
+            <label>Shift
+              <select value={swapForm.shift} onChange={(event) => setSwapForm((current) => ({ ...current, shift: event.target.value }))}>
+                <option>Day</option><option>Night</option>
+              </select>
+            </label>
+            <label>Requested Date
+              <input type="date" min={new Date().toISOString().slice(0,10)} required value={swapForm.date} onChange={(event) => setSwapForm((current) => ({ ...current, date: event.target.value }))} />
+            </label>
+            <label>Reason
+              <input maxLength={180} required value={swapForm.reason} onChange={(event) => setSwapForm((current) => ({ ...current, reason: event.target.value }))} />
+            </label>
+            <div className="ops-form-full ops-form-actions">
+              <button className="primary-button" type="submit" disabled={swapForm.requester === swapForm.requestedWith}>Submit Request</button>
+              <button className="quiet-button" type="button" onClick={() => setSwapOpen(false)}>Cancel</button>
+            </div>
+          </form>
+        )}
+        {requestMessage && <p className="ops-inline-success" role="status"><Check size={15}/>{requestMessage}</p>}
+        {requests.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th>Requesting Staff</th><th>Swap With</th><th>Department</th><th>Shift</th><th>Date</th><th>Reason</th><th>Status</th></tr></thead>
+              <tbody>{requests.map((request) => (
+                <tr key={request.id}>
+                  <td><strong>{request.requester}</strong></td><td>{request.requestedWith}</td><td>{request.department}</td><td>{request.shift}</td><td>{request.date}</td><td>{request.reason}</td>
+                  <td>
+                    {canReviewRequests && request.status === "Pending" ? (
+                      <select aria-label={`Update request status for ${request.requester}`} value={request.status} onChange={(event) => updateRequestStatus(request.id, event.target.value)}>
+                        <option>Pending</option><option>Accepted</option><option>Rejected</option>
+                      </select>
+                    ) : <StatusTag tone={request.status === "Accepted" ? "success" : request.status === "Rejected" ? "danger" : "warning"}>{request.status}</StatusTag>}
+                  </td>
+                </tr>
+              ))}</tbody>
+            </table>
           </div>
-        </Panel>
-        <Panel title="Shift swap requests" subtitle="Local demonstration workflow">
-          <div className="ops-list">
-            <div className="ops-list-item"><span className="ops-icon-box"><CalendarDays size={17} /></span><div className="ops-list-main"><strong>Ari Bennett</strong><small>Night shift · Cardiology · Dec 6</small></div><StatusTag tone="warning">Pending</StatusTag></div>
-            <div className="ops-list-item"><span className="ops-icon-box"><CalendarDays size={17} /></span><div className="ops-list-main"><strong>Sam Rivera</strong><small>Day shift · Internal Medicine · Dec 7</small></div><StatusTag tone="warning">Pending</StatusTag></div>
-          </div>
-          {swapSent && <p className="ops-inline-success"><Check size={15} /> Demo shift-swap request recorded locally. No roster was changed.</p>}
-          {swapOpen && (
-            <form className="ops-inline-form" onSubmit={submitSwap}>
-              <label>Reason for request<textarea required value={swapReason} onChange={(event) => setSwapReason(event.target.value)} placeholder="Enter a short reason..." /></label>
-              <div className="ops-form-actions"><button type="button" className="quiet-button" onClick={() => setSwapOpen(false)}>Cancel</button><button className="primary-button" type="submit">Submit demo request</button></div>
-            </form>
-          )}
-        </Panel>
-      </div>
+        ) : <EmptySearch label="There are no shift-swap requests." />}
+      </Panel>
     </div>
   );
 }
-
 export function BedManagement() {
+  const [beds, setBeds] = useSessionState("st-hubert-bed-register", demoBeds);
   const [unit, setUnit] = useState("All units");
-  const beds = demoBeds.filter((bed) => unit === "All units" || bed.unit === unit);
-  const occupied = beds.filter((bed) => bed.status === "Occupied").length;
-  const ready = beds.filter((bed) => bed.status === "Ready").length;
-  const cleaning = beds.filter((bed) => bed.status === "Cleaning").length;
-  const reserved = beds.filter((bed) => bed.status === "Reserved").length;
-  const funnel = [
-    { label:"Admission decision", value:18, time:"Average wait 24 min" },
-    { label:"Bed assigned", value:13, time:"Average wait 41 min" },
-    { label:"EVS sanitation", value:9, time:"Average turnaround 83 min" },
-    { label:"Inpatient transfer", value:7, time:"Average transfer 28 min" },
-  ];
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [message, setMessage] = useState("");
+  const [form, setForm] = useState({
+    unit: demoBeds[0]?.unit || "",
+    room: "",
+    bed: "A",
+    patient: "",
+    status: "Ready",
+    note: "",
+  });
+
+  const rows = beds.filter((bed) => unit === "All units" || bed.unit === unit);
+  const occupied = rows.filter((bed) => bed.status === "Occupied").length;
+  const ready = rows.filter((bed) => bed.status === "Ready").length;
+  const cleaning = rows.filter((bed) => bed.status === "Cleaning").length;
+  const reserved = rows.filter((bed) => bed.status === "Reserved").length;
+  const unitOptions = [...new Set([...beds.map((bed) => bed.unit), ...demoDepartments.map((item) => `${item.name} · ${item.id}`)])];
+  const unitSummary = [...new Set(beds.map((bed) => bed.unit))].map((name) => ({
+    name,
+    occupied: beds.filter((bed) => bed.unit === name && bed.status === "Occupied").length,
+    ready: beds.filter((bed) => bed.unit === name && bed.status === "Ready").length,
+    cleaning: beds.filter((bed) => bed.unit === name && bed.status === "Cleaning").length,
+    reserved: beds.filter((bed) => bed.unit === name && bed.status === "Reserved").length,
+  }));
+
+  function resetForm() {
+    setForm({ unit: demoBeds[0]?.unit || "", room: "", bed: "A", patient: "", status: "Ready", note: "" });
+    setEditingId(null);
+    setFormOpen(false);
+  }
+
+  function startEdit(bed) {
+    setEditingId(bed.id);
+    setForm({
+      unit: bed.unit,
+      room: bed.room,
+      bed: bed.bed,
+      patient: bed.patient || "",
+      status: bed.status,
+      note: bed.note || "",
+    });
+    setMessage("");
+    setFormOpen(true);
+  }
+
+  function saveBed(event) {
+    event.preventDefault();
+    setMessage("");
+    const room = form.room.trim();
+    const bedLabel = form.bed.trim();
+    if (!room || !bedLabel) return;
+    if (editingId) {
+      setBeds((current) => current.map((item) =>
+        item.id === editingId ? { ...item, ...form, room, bed: bedLabel } : item
+      ));
+      setMessage("Bed details updated for this working session.");
+    } else {
+      const id = `BED-${Date.now()}`;
+      setBeds((current) => [{ id, ...form, room, bed: bedLabel }, ...current]);
+      setMessage("Bed added to the current bed register.");
+    }
+    resetForm();
+  }
+
+  function removeBed(bed) {
+    if (!window.confirm(`Remove ${bed.room} · Bed ${bed.bed} from this register?`)) return;
+    setBeds((current) => current.filter((item) => item.id !== bed.id));
+    setMessage("Bed removed from the current bed register.");
+  }
+
+  function changeBedStatus(bed, status) {
+    setBeds((current) => current.map((item) =>
+      item.id === bed.id ? { ...item, status } : item
+    ));
+    setMessage(`${bed.room} · Bed ${bed.bed} status updated to ${status}.`);
+  }
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="OPERATIONS · CAPACITY" title="Patient flow & bed management" subtitle="View a sample bed-state grid, admission placement funnel, and environmental-services turnaround signals." />
+      <PageIntro
+        eyebrow="OPERATIONS · CAPACITY"
+        title="Bed Management"
+        subtitle="Maintain room assignments and monitor current bed-status distribution."
+        action={<button className="primary-button" type="button" onClick={() => { setEditingId(null); setForm({ unit: demoBeds[0]?.unit || "", room: "", bed: "A", patient: "", status: "Ready", note: "" }); setFormOpen((open) => !open); }}>{formOpen ? "Close Form" : "Add Bed"}</button>}
+      />
       <div className="metric-grid four">
-        <MetricCard label="Occupied beds" value={occupied} detail="Of displayed sample beds" />
-        <MetricCard label="Ready for placement" value={ready} detail="Sanitized and available" />
-        <MetricCard label="EVS cleaning" value={cleaning} detail="Awaiting turnover" />
-        <MetricCard label="Reserved" value={reserved} detail="Illustrative predicted placement" />
+        <MetricCard label="Occupied Beds" value={occupied} detail="Beds currently marked occupied" />
+        <MetricCard label="Ready For Placement" value={ready} detail="Beds marked ready" />
+        <MetricCard label="Cleaning" value={cleaning} detail="Beds awaiting cleaning" />
+        <MetricCard label="Reserved" value={reserved} detail="Beds held for placement" />
       </div>
-      <Panel title="Dynamic bed-state grid" subtitle="Select a unit to inspect individual room and bed status">
+      {message && <p className="ops-inline-success" role="status"><Check size={15}/>{message}</p>}
+
+      {formOpen && (
+        <Panel title={editingId ? "Edit Bed Details" : "Add Bed"} subtitle="Update the bed register fields below.">
+          <form className="ops-form-grid" onSubmit={saveBed}>
+            <label>Clinical Unit
+              <select value={form.unit} onChange={(event) => setForm((current) => ({ ...current, unit: event.target.value }))}>
+                {unitOptions.map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label>Room Number<input required maxLength={20} value={form.room} onChange={(event) => setForm((current) => ({ ...current, room: event.target.value }))}/></label>
+            <label>Bed Identifier<input required maxLength={10} value={form.bed} onChange={(event) => setForm((current) => ({ ...current, bed: event.target.value }))}/></label>
+            <label>Assigned Patient / Placement<input maxLength={80} value={form.patient} onChange={(event) => setForm((current) => ({ ...current, patient: event.target.value }))}/></label>
+            <label>Status
+              <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))}>
+                <option>Occupied</option><option>Ready</option><option>Cleaning</option><option>Reserved</option>
+              </select>
+            </label>
+            <label>Notes<input maxLength={160} value={form.note} onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}/></label>
+            <div className="ops-form-full ops-form-actions">
+              <button className="primary-button" type="submit">{editingId ? "Save Changes" : "Add Bed"}</button>
+              <button className="quiet-button" type="button" onClick={resetForm}>Cancel</button>
+            </div>
+          </form>
+        </Panel>
+      )}
+
+      <Panel title="Bed Register" subtitle="Select a unit, edit a bed, or update its status.">
         <div className="ops-filter-row">
-          <label>Clinical unit
+          <label>Clinical Unit
             <select value={unit} onChange={(event) => setUnit(event.target.value)}>
               <option>All units</option>
-              {[...new Set(demoBeds.map((bed) => bed.unit))].map((value) => <option key={value}>{value}</option>)}
+              {unitOptions.map((value) => <option key={value}>{value}</option>)}
             </select>
           </label>
-          <span className="ops-result-count">{beds.length} sample beds shown</span>
+          <span className="ops-result-count">{rows.length} beds</span>
         </div>
         <div className="ops-bed-legend">
           {["Occupied","Ready","Cleaning","Reserved"].map((status) => <span key={status}><i className={`bed-dot bed-dot-${status.toLowerCase()}`} />{status}</span>)}
         </div>
         <div className="ops-bed-grid">
-          {beds.map((bed) => (
+          {rows.map((bed) => (
             <article className={`ops-bed-card bed-card-${bed.status.toLowerCase()}`} key={bed.id}>
               <div className="ops-bed-top"><strong>{bed.room} · Bed {bed.bed}</strong><StatusTag>{bed.status}</StatusTag></div>
-              <span className="ops-bed-patient">{bed.patient || (bed.status === "Cleaning" ? "EVS turnover" : bed.status === "Reserved" ? "Placement reserved" : "Available")}</span>
+              <span className="ops-bed-patient">{bed.patient || (bed.status === "Cleaning" ? "Cleaning In Progress" : bed.status === "Reserved" ? "Placement Reserved" : "Available")}</span>
               <small>{bed.note}</small>
               <small className="ops-muted">{bed.unit}</small>
+              <div className="ops-bed-actions">
+                <label className="ops-bed-status-control">Status
+                  <select value={bed.status} onChange={(event) => changeBedStatus(bed, event.target.value)}>
+                    <option>Occupied</option><option>Ready</option><option>Cleaning</option><option>Reserved</option>
+                  </select>
+                </label>
+                <button className="quiet-button" type="button" onClick={() => startEdit(bed)}>Edit</button>
+                <button className="quiet-button ops-delete-button" type="button" onClick={() => removeBed(bed)}>Remove</button>
+              </div>
             </article>
           ))}
         </div>
+        {!rows.length && <EmptySearch label="No beds match the selected unit." />}
       </Panel>
-      <div className="ops-two-column">
-        <Panel title="ED boarding & placement funnel" subtitle="Illustrative volume at each workflow stage">
-          <div className="ops-funnel">
-            {funnel.map((item, index) => (
-              <div className="ops-funnel-row" key={item.label}>
-                <div className="ops-funnel-label"><strong>{item.label}</strong><b>{item.value}</b></div>
-                <div className="ops-funnel-track"><span style={{width:`${item.value / 18 * 100}%`}} /></div>
-                <small>{item.time}</small>
-              </div>
-            ))}
-          </div>
-        </Panel>
-        <Panel title="EVS turnaround & discharge delay" subtitle="Sample average delay by unit">
-          <div className="ops-bars">
-            {[["Internal Medicine",83,76],["Cardiology",58,54],["Surgery",49,41],["Pediatrics",35,28]].map(([label, evs, delay]) => (
-              <div className="ops-bar-row" key={label}>
-                <div className="ops-bar-heading"><strong>{label}</strong><span>{evs} min EVS · {delay} min delay</span></div>
-                <div className="ops-bar-track"><span style={{width:`${evs / 100 * 100}%`}} /></div>
-              </div>
-            ))}
-          </div>
-        </Panel>
+
+      <Panel title="Unit Bed Distribution" subtitle="Status counts are recalculated from the current bed register.">
+        <div className="table-scroll">
+          <table>
+            <thead><tr><th>Unit</th><th>Occupied</th><th>Ready</th><th>Cleaning</th><th>Reserved</th><th>Total Beds</th></tr></thead>
+            <tbody>{unitSummary.map((item) => <tr key={item.name}><td><strong>{item.name}</strong></td><td>{item.occupied}</td><td>{item.ready}</td><td>{item.cleaning}</td><td>{item.reserved}</td><td>{item.occupied + item.ready + item.cleaning + item.reserved}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+export function DocumentsPolicies() {
+  const fileInput = useRef(null);
+  const [documents, setDocuments] = useSessionState("st-hubert-document-register", demoDocuments);
+  const [acknowledged, setAcknowledged] = useSessionState("st-hubert-document-acknowledgments", ["POL-002"]);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All categories");
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const [uploadForm, setUploadForm] = useState({
+    title: "", category: "Clinical Operations", owner: "", audience: "All staff", required: false,
+  });
+
+  const rows = documents.filter((doc) =>
+    (category === "All categories" || doc.category === category) &&
+    `${doc.title} ${doc.owner} ${doc.category}`.toLowerCase().includes(query.toLowerCase())
+  );
+
+  function toggle(id) {
+    setAcknowledged((current) => current.includes(id)
+      ? current.filter((value) => value !== id)
+      : [...current, id]
+    );
+  }
+
+  function handleFileSelected(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setSelectedFile({
+      name: file.name,
+      size: file.size,
+      type: file.type || "Unknown file type",
+    });
+    setUploadForm((current) => ({ ...current, title: file.name.replace(/\.[^.]+$/, "") }));
+    setUploadOpen(true);
+    setMessage("");
+    event.target.value = "";
+  }
+
+  function saveDocumentDetails(event) {
+    event.preventDefault();
+    if (!selectedFile || !uploadForm.title.trim()) return;
+
+    const record = {
+      id: `DOC-${Date.now()}`,
+      title: uploadForm.title.trim(),
+      category: uploadForm.category,
+      owner: uploadForm.owner.trim() || "Not assigned",
+      updated: new Date().toISOString().slice(0, 10),
+      audience: uploadForm.audience,
+      required: uploadForm.required,
+      fileName: selectedFile.name,
+      fileSize: selectedFile.size,
+      fileType: selectedFile.type,
+      status: "File selected",
+    };
+    setDocuments((current) => [record, ...current]);
+    setMessage(`Document details for “${record.title}” were added to this browser session. The file itself was not transferred to a document server.`);
+    setSelectedFile(null);
+    setUploadOpen(false);
+    setUploadForm({ title: "", category: "Clinical Operations", owner: "", audience: "All staff", required: false });
+  }
+
+  return (
+    <div className="page-stack ops-page">
+      <PageIntro
+        eyebrow="GOVERNANCE · COMPLIANCE"
+        title="Documents & Policies"
+        subtitle="Browse the policy register, record acknowledgments, and prepare document metadata."
+        action={<button type="button" className="primary-button" onClick={() => fileInput.current?.click()}><FileText size={15}/> Add Document</button>}
+      />
+      <input
+        ref={fileInput}
+        type="file"
+        className="visually-hidden-file-input"
+        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
+        onChange={handleFileSelected}
+      />
+      <div className="metric-grid three">
+        <MetricCard label="Registered Documents" value={documents.length} detail="Items in the current register" />
+        <MetricCard label="Acknowledgments Required" value={documents.filter((doc) => doc.required).length} detail="Marked as required" />
+        <MetricCard label="Acknowledged" value={acknowledged.length} detail="Current browser session" />
       </div>
-      <div className="notice">All bed assignments, patient names, counts, and durations on this page are fictional examples. They do not represent live occupancy or actual patient placement.</div>
+      {message && <p className="ops-inline-success" role="status"><Check size={15}/>{message}</p>}
+
+      {uploadOpen && selectedFile && (
+        <div className="ops-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setUploadOpen(false); setSelectedFile(null); } }}>
+          <section className="ops-modal" role="dialog" aria-modal="true" aria-labelledby="document-upload-title">
+            <div className="ops-modal-heading">
+              <div><p className="eyebrow">DOCUMENT REGISTER</p><h2 id="document-upload-title">Document Details</h2></div>
+              <button type="button" className="quiet-button" onClick={() => { setUploadOpen(false); setSelectedFile(null); }}>Close</button>
+            </div>
+            <div className="ops-selected-file">
+              <FileText size={19}/>
+              <div><strong>{selectedFile.name}</strong><small>{selectedFile.type} · {(selectedFile.size / 1024).toFixed(1)} KB</small></div>
+            </div>
+            <form className="ops-form-grid" onSubmit={saveDocumentDetails}>
+              <label>Document Title<input required maxLength={140} value={uploadForm.title} onChange={(event) => setUploadForm((current) => ({ ...current, title: event.target.value }))}/></label>
+              <label>Category<select value={uploadForm.category} onChange={(event) => setUploadForm((current) => ({ ...current, category: event.target.value }))}><option>Clinical Operations</option><option>Emergency Procedures</option><option>Medication Safety</option><option>Patient Safety</option><option>Administration</option><option>Human Resources</option><option>Finance</option><option>Other</option></select></label>
+              <label>Document Owner<input maxLength={100} value={uploadForm.owner} onChange={(event) => setUploadForm((current) => ({ ...current, owner: event.target.value }))}/></label>
+              <label>Audience<input maxLength={120} value={uploadForm.audience} onChange={(event) => setUploadForm((current) => ({ ...current, audience: event.target.value }))}/></label>
+              <label className="ops-checkbox-label"><input type="checkbox" checked={uploadForm.required} onChange={(event) => setUploadForm((current) => ({ ...current, required: event.target.checked }))}/> Acknowledgment Required</label>
+              <div className="ops-form-full ops-form-actions">
+                <button type="submit" className="primary-button">Add To Register</button>
+                <button type="button" className="quiet-button" onClick={() => { setUploadOpen(false); setSelectedFile(null); }}>Cancel</button>
+              </div>
+            </form>
+            <p className="ops-modal-note">This adds file metadata to the current browser register. No file bytes are uploaded because a document-storage service is not connected.</p>
+          </section>
+        </div>
+      )}
+
+      <Panel title="Policy & Document Register" subtitle="Search by title, owner, or category.">
+        <div className="ops-filter-row">
+          <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search documents..." /></label>
+          <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option>All categories</option>{[...new Set(documents.map((doc) => doc.category))].map((value) => <option key={value}>{value}</option>)}</select></label>
+        </div>
+        {rows.length ? (
+          <div className="table-scroll"><table>
+            <thead><tr><th>Document</th><th>Owner</th><th>Last Updated</th><th>Audience</th><th>Requirement</th><th>Status</th></tr></thead>
+            <tbody>{rows.map((doc) => {
+              const done = acknowledged.includes(doc.id);
+              return <tr key={doc.id}>
+                <td><div className="ops-document-cell"><FileText size={17}/><div><strong>{doc.title}</strong><small>{doc.fileName || doc.category}</small></div></div></td>
+                <td>{doc.owner}</td><td>{doc.updated}</td><td>{doc.audience}</td>
+                <td>{doc.required ? <StatusTag tone="warning">Required</StatusTag> : <StatusTag tone="neutral">Reference</StatusTag>}</td>
+                <td>{doc.fileName ? <StatusTag tone="neutral">Metadata Added</StatusTag> : <button type="button" className={done ? "quiet-button ops-ack-done" : "quiet-button"} onClick={() => toggle(doc.id)}>{done ? "Acknowledged" : "Mark Read"}</button>}</td>
+              </tr>;
+            })}</tbody>
+          </table></div>
+        ) : <EmptySearch />}
+      </Panel>
     </div>
   );
 }
 
-export function DocumentsPolicies() {
-  const [query, setQuery] = useState("");
-  const [acknowledged, setAcknowledged] = useState(["POL-002"]);
-  const [category, setCategory] = useState("All categories");
-  const rows = demoDocuments.filter((doc) =>
-    (category === "All categories" || doc.category === category) &&
-    `${doc.title} ${doc.owner} ${doc.category}`.toLowerCase().includes(query.toLowerCase())
-  );
-  function toggle(id) {
-    setAcknowledged((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
-  }
-  return (
-    <div className="page-stack ops-page">
-      <PageIntro eyebrow="GOVERNANCE · COMPLIANCE" title="Documents & policies" subtitle="Browse institutional procedures and track acknowledgment requirements in this demonstration library." />
-      <div className="metric-grid three">
-        <MetricCard label="Library documents" value={demoDocuments.length} detail="Sample policy records" />
-        <MetricCard label="Acknowledgments required" value={demoDocuments.filter((d) => d.required).length} detail="Selected personnel groups" />
-        <MetricCard label="Acknowledged in this session" value={acknowledged.length} detail="Browser-only demo state" />
-      </div>
-      <Panel title="Policy library" subtitle="Search by title, owner, or category">
-        <div className="ops-filter-row">
-          <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search documents..." /></label>
-          <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option>All categories</option>{[...new Set(demoDocuments.map((d) => d.category))].map((value) => <option key={value}>{value}</option>)}</select></label>
-        </div>
-        {rows.length ? <div className="table-scroll"><table><thead><tr><th>Document</th><th>Owner</th><th>Last updated</th><th>Audience</th><th>Requirement</th><th>My status</th></tr></thead><tbody>{rows.map((doc) => {
-          const done = acknowledged.includes(doc.id);
-          return <tr key={doc.id}><td><div className="ops-document-cell"><FileText size={17}/><strong>{doc.title}</strong></div><small>{doc.category}</small></td><td>{doc.owner}</td><td>{doc.updated}</td><td>{doc.audience}</td><td>{doc.required ? <StatusTag tone="warning">Required</StatusTag> : <StatusTag tone="neutral">Reference</StatusTag>}</td><td><button className={done ? "quiet-button ops-ack-done" : "quiet-button"} onClick={() => toggle(doc.id)}>{done ? <><Check size={14}/> Acknowledged</> : "Mark read"}</button></td></tr>;
-        })}</tbody></table></div> : <EmptySearch />}
-      </Panel>
-      <div className="notice">Acknowledgment changes are held in browser memory for this session only. No actual policy files, employee compliance records, or legal acknowledgments are stored.</div>
-    </div>
-  );
-}
 
 export function DepartmentDirectory() {
   const [query, setQuery] = useState("");
   const rows = demoDepartments.filter((department) =>
     `${department.name} ${department.location} ${department.head}`.toLowerCase().includes(query.toLowerCase())
   );
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="HOSPITAL DIRECTORY" title="Department directory" subtitle="Find department leads, internal extensions, locations, and quick links to operational resources." />
+      <PageIntro
+        eyebrow="HOSPITAL DIRECTORY"
+        title="Department Directory"
+        subtitle="Find department leads, internal extensions, locations, and related team schedules."
+      />
       <label className="ops-search-field ops-search-wide"><Search size={16}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search departments, locations, or department leads..." /></label>
       <div className="ops-department-grid">
-        {rows.map((department) => (
-          <article className="ops-department-card" key={department.id}>
-            <div className="ops-dept-card-top"><span className="ops-icon-box"><Hospital size={18}/></span><StatusTag tone="neutral">{department.id}</StatusTag></div>
-            <h2>{department.name}</h2>
-            <p>{department.location}</p>
-            <div className="ops-dept-head"><span>Department lead</span><strong>{department.head}</strong></div>
-            <div className="ops-contact-grid"><div><small>Extension</small><strong>{department.extension}</strong></div><div><small>Pager</small><strong>{department.pager}</strong></div></div>
-            <div className="ops-card-links"><Link to="/schedules">View schedules</Link><Link to="/pager">On-call roster</Link></div>
-          </article>
-        ))}
+        {rows.map((department) => {
+          const departmentParam = encodeURIComponent(department.name);
+          return (
+            <article className="ops-department-card" key={department.id}>
+              <div className="ops-dept-card-top"><span className="ops-icon-box"><Hospital size={18}/></span><StatusTag tone="neutral">{department.id}</StatusTag></div>
+              <h2>{department.name}</h2>
+              <p>{department.location}</p>
+              <div className="ops-dept-head"><span>Department Lead</span><strong>{department.head}</strong></div>
+              <div className="ops-contact-grid">
+                <div><small>Extension</small><strong>{department.extension}</strong></div>
+                <div><small>Pager</small><strong>{department.pager}</strong></div>
+              </div>
+              <div className="ops-card-links">
+                <Link to={`/schedules?department=${departmentParam}`}>View Schedules</Link>
+                <Link to={`/pager?department=${departmentParam}`}>On-Call Roster</Link>
+              </div>
+            </article>
+          );
+        })}
       </div>
       {!rows.length && <EmptySearch />}
     </div>
   );
 }
+
 
 export function Formulary() {
   const [query, setQuery] = useState("");
@@ -289,235 +610,552 @@ export function Formulary() {
   );
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="CLINICAL REFERENCE" title="Drug & treatment formulary" subtitle="Browse sample medication classifications, formulary status, and Pharmacy & Therapeutics review references." />
-      <div className="ops-reference-callout"><BookOpen size={18}/><span>This is a reference interface demonstration, not prescribing guidance. Verify all medication decisions against approved clinical resources.</span></div>
+      <PageIntro eyebrow="CLINICAL REFERENCE" title="Drug & Treatment Formulary" subtitle="Browse medication classifications, formulary status, and Pharmacy & Therapeutics review references." />
+      <div className="ops-reference-callout"><BookOpen size={18}/><span>This catalog is a reference only and is not prescribing guidance. Verify medication decisions against approved clinical resources.</span></div>
       <div className="metric-grid three">
-        <MetricCard label="Formulary entries" value={demoFormulary.length} detail="Illustrative medications" />
-        <MetricCard label="Approved" value={demoFormulary.filter((x) => x.status === "Approved").length} detail="Sample status only" />
-        <MetricCard label="Under review / restricted" value={demoFormulary.filter((x) => x.status !== "Approved").length} detail="Requires committee review" />
+        <MetricCard label="Formulary Entries" value={demoFormulary.length} detail="Catalog entries" />
+        <MetricCard label="Approved" value={demoFormulary.filter((x) => x.status === "Approved").length} detail="Current register status" />
+        <MetricCard label="Under Review / Restricted" value={demoFormulary.filter((x) => x.status !== "Approved").length} detail="Requires committee review" />
       </div>
-      <Panel title="Medication directory" subtitle="Search by medication, class, or protocol reference">
+      <Panel title="Medication Directory" subtitle="Search by medication, class, or protocol reference">
         <div className="ops-filter-row">
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search formulary..." /></label>
-          <label>Status<select value={status} onChange={(event) => setStatus(event.target.value)}><option>All statuses</option><option>Approved</option><option>Under review</option><option>Restricted</option></select></label>
+          <label>Formulary Status<select value={status} onChange={(event) => setStatus(event.target.value)}><option>All statuses</option><option>Approved</option><option>Under review</option><option>Restricted</option></select></label>
         </div>
-        {rows.length ? <div className="table-scroll"><table><thead><tr><th>Medication</th><th>Strength & form</th><th>Class</th><th>Protocol reference</th><th>Status</th><th>Last review</th></tr></thead><tbody>{rows.map((item) => <tr key={item.code}><td><strong>{item.name}</strong><small>{item.code}</small></td><td>{item.strength} · {item.form}</td><td>{item.category}</td><td><span className="ops-code">{item.protocol}</span></td><td><StatusTag tone={item.status === "Approved" ? "success" : item.status === "Restricted" ? "danger" : "warning"}>{item.status}</StatusTag></td><td>{item.review}</td></tr>)}</tbody></table></div> : <EmptySearch />}
+        {rows.length ? <div className="table-scroll"><table><thead><tr><th>Medication</th><th>Strength & Form</th><th>Class</th><th>Protocol Reference</th><th>Status</th><th>Last Review</th></tr></thead><tbody>{rows.map((item) => <tr key={item.code}><td><div className="ops-inventory-name"><strong>{item.name}</strong><small>{item.code}</small></div></td><td>{item.strength} · {item.form}</td><td>{item.category}</td><td><span className="ops-code">{item.protocol}</span></td><td><StatusTag tone={item.status === "Approved" ? "success" : item.status === "Restricted" ? "danger" : "warning"}>{item.status}</StatusTag></td><td>{item.review}</td></tr>)}</tbody></table></div> : <EmptySearch />}
       </Panel>
     </div>
   );
 }
 
 export function PatientIntake() {
-  const [form, setForm] = useState({ firstName:"", lastName:"", birthDate:"", language:"English", emergencyContact:"", triage:"Routine", department:"Emergency" });
+  const today = new Date();
+  const todayString = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+  const earliestBirth = new Date(today.getFullYear() - 100, today.getMonth(), today.getDate());
+  const earliestBirthString = `${earliestBirth.getFullYear()}-${String(earliestBirth.getMonth()+1).padStart(2,"0")}-${String(earliestBirth.getDate()).padStart(2,"0")}`;
+  const [form, setForm] = useState({
+    firstName: "", lastName: "", birthDate: "", language: "English",
+    emergencyContactName: "", emergencyContactNumber: "",
+    triage: "Routine", department: "Emergency",
+  });
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+
   function update(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
     setSubmitted(false);
+    setError("");
   }
+
   function submit(event) {
     event.preventDefault();
+    setError("");
+    if (form.birthDate < earliestBirthString || form.birthDate > todayString) {
+      setError("Date of birth must be within the last 100 years and cannot be in the future.");
+      return;
+    }
+    if (form.emergencyContactNumber && !/^[0-9+()\- ]{7,30}$/.test(form.emergencyContactNumber)) {
+      setError("Enter a valid emergency contact number using 7 to 30 digits or permitted phone characters.");
+      return;
+    }
+    if (form.emergencyContactName && !/^[\p{L} .'-]{2,100}$/u.test(form.emergencyContactName.trim())) {
+      setError("Enter a valid emergency contact name.");
+      return;
+    }
+    if (Boolean(form.emergencyContactName) !== Boolean(form.emergencyContactNumber)) {
+      setError("Enter both the emergency contact name and contact number, or leave both blank.");
+      return;
+    }
     setSubmitted(true);
   }
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="PATIENT SERVICES · REGISTRATION" title="Patient intake" subtitle="Explore a sample registration and initial admission workflow. Form submissions are not saved to the hospital database." />
+      <PageIntro eyebrow="PATIENT SERVICES · REGISTRATION" title="Patient Intake" subtitle="Capture the initial demographic and triage details for an intake review." />
       <div className="ops-two-column ops-intake-layout">
-        <Panel title="Registration details" subtitle="Fictional sample intake form">
+        <Panel title="Registration Details" subtitle="Complete the required fields.">
           <form className="ops-form-grid" onSubmit={submit}>
-            <label>First name<input name="firstName" required value={form.firstName} onChange={update} placeholder="Enter first name" /></label>
-            <label>Last name<input name="lastName" required value={form.lastName} onChange={update} placeholder="Enter last name" /></label>
-            <label>Date of birth<input name="birthDate" required type="date" value={form.birthDate} onChange={update} /></label>
-            <label>Preferred language<select name="language" value={form.language} onChange={update}><option>English</option><option>Filipino</option><option>Other</option></select></label>
-            <label className="ops-form-full">Emergency contact<input name="emergencyContact" value={form.emergencyContact} onChange={update} placeholder="Name and contact number" /></label>
-            <label>Triage priority<select name="triage" value={form.triage} onChange={update}><option>Routine</option><option>Urgent</option><option>Emergency</option></select></label>
-            <label>Initial department<select name="department" value={form.department} onChange={update}>{demoDepartments.slice(0,5).map((d) => <option key={d.id}>{d.name}</option>)}</select></label>
-            <div className="ops-form-full ops-form-actions"><button className="primary-button" type="submit"><Check size={15}/> Complete demo intake</button></div>
+            <label>First Name<input name="firstName" required maxLength={50} value={form.firstName} onChange={update}/></label>
+            <label>Last Name<input name="lastName" required maxLength={50} value={form.lastName} onChange={update}/></label>
+            <label>Date of Birth
+              <input name="birthDate" required type="date" min={earliestBirthString} max={todayString} value={form.birthDate} onChange={update}/>
+              <small className="ops-field-help">Birth date must be within the last 100 years.</small>
+            </label>
+            <label>Preferred Language<select name="language" value={form.language} onChange={update}><option>English</option><option>Filipino</option><option>Other</option></select></label>
+            <label>Emergency Contact Name
+              <input name="emergencyContactName" maxLength={100} pattern="[A-Za-zÀ-ž .'-]{2,100}" value={form.emergencyContactName} onChange={update}/>
+            </label>
+            <label>Emergency Contact Number
+              <input name="emergencyContactNumber" type="tel" minLength={7} maxLength={30} pattern="[0-9+()\- ]{7,30}" value={form.emergencyContactNumber} onChange={update}/>
+            </label>
+            <label>Triage Priority<select name="triage" value={form.triage} onChange={update}><option>Routine</option><option>Urgent</option><option>Emergency</option></select></label>
+            <label>Initial Department<select name="department" value={form.department} onChange={update}>{demoDepartments.slice(0,5).map((department) => <option key={department.id}>{department.name}</option>)}</select></label>
+            {error && <p className="error-message ops-form-full" role="alert">{error}</p>}
+            <div className="ops-form-full ops-form-actions"><button className="primary-button" type="submit"><Check size={15}/> Review Intake</button></div>
           </form>
-          {submitted && <p className="ops-inline-success"><Check size={15}/> Demo intake preview created for {form.firstName} {form.lastName}. This record exists only in this page session and has not been saved.</p>}
+          {submitted && <p className="ops-inline-success" role="status"><Check size={15}/> Intake details validated and ready for authorized registration review.</p>}
         </Panel>
         <div className="page-stack">
-          <Panel title="Admission summary" subtitle="Illustrative pre-assignment">
+          <Panel title="Intake Summary" subtitle="Review the information entered above.">
             <div className="ops-summary-list">
-              <div><span>Verification status</span><StatusTag tone="success">Demo verified</StatusTag></div>
-              <div><span>Admitting physician</span><strong>Dr. Elena Park</strong></div>
-              <div><span>Preliminary placement</span><strong>C-312 · Bed A</strong></div>
-              <div><span>Location</span><strong>East Pavilion · Cardiology</strong></div>
-              <div><span>Expected triage review</span><strong>Within 15 minutes</strong></div>
+              <div><span>Patient Name</span><strong>{[form.firstName, form.lastName].filter(Boolean).join(" ") || "Not Entered"}</strong></div>
+              <div><span>Date of Birth</span><strong>{form.birthDate || "Not Entered"}</strong></div>
+              <div><span>Triage Priority</span><strong>{form.triage}</strong></div>
+              <div><span>Initial Department</span><strong>{form.department}</strong></div>
+              <div><span>Emergency Contact</span><strong>{form.emergencyContactName || "Not Provided"}</strong></div>
+              <div><span>Contact Number</span><strong>{form.emergencyContactNumber || "Not Provided"}</strong></div>
             </div>
           </Panel>
-          <div className="ops-reference-callout"><ShieldCheck size={18}/><span>Do not enter real patient details. This public academic form is not connected to patient registration, identity verification, or bed assignment services.</span></div>
+          <div className="ops-reference-callout"><ShieldCheck size={18}/><span>Intake review does not create a patient or admission record. Patient registration and bed allocation require an authenticated backend workflow.</span></div>
         </div>
       </div>
     </div>
   );
 }
 
-export function PagerHub() {
-  const [department, setDepartment] = useState("All departments");
+
+export function PagerHub({ role = "Hospital Staff" }) {
+  const [searchParams] = useSearchParams();
+  const [department, setDepartment] = useState(searchParams.get("department") || "All departments");
   const [query, setQuery] = useState("");
-  const rows = demoStaff.filter((person) =>
+  const [staff, setStaff] = useSessionState("st-hubert-pager-roster", demoStaff);
+  const [statusMessage, setStatusMessage] = useState("");
+  const canManageAvailability = role === "Administrator" || role === "Management";
+  const rows = staff.filter((person) =>
     (department === "All departments" || person.department === department) &&
     `${person.name} ${person.title} ${person.department}`.toLowerCase().includes(query.toLowerCase())
   );
+  const availableCount = rows.filter((person) => person.status === "Available").length;
+  const onCallCount = rows.filter((person) => person.status === "On call").length;
+  const unavailableCount = rows.filter((person) => person.status === "Unavailable").length;
+
+  function updateStatus(id, status) {
+    if (!canManageAvailability) return;
+    setStaff((current) => current.map((person) => person.id === id ? { ...person, status } : person));
+    setStatusMessage("Staff availability updated for this browser session.");
+  }
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="STAFF COMMUNICATIONS" title="Staff & on-call pager hub" subtitle="Find sample on-call personnel and department contact channels." />
-      <div className="metric-grid three">
-        <MetricCard label="Staff in roster" value={demoStaff.length} detail="Fictional directory entries" />
-        <MetricCard label="Available now" value={demoStaff.filter((x) => x.status === "Available").length} detail="Illustrative status" />
-        <MetricCard label="On call" value={demoStaff.filter((x) => x.status === "On call").length} detail="Illustrative coverage" />
+      <PageIntro eyebrow="STAFF COMMUNICATIONS" title="Staff & On-Call Pager Hub" subtitle="Find staff contacts and review current availability." />
+      <div className="metric-grid four">
+        <MetricCard label="Staff In Roster" value={rows.length} detail="Personnel in the selected view" />
+        <MetricCard label="Available" value={availableCount} detail="Marked available" />
+        <MetricCard label="On Call" value={onCallCount} detail="Providing on-call coverage" />
+        <MetricCard label="Unavailable" value={unavailableCount} detail="Not available for assignment" />
       </div>
-      <Panel title="On-call roster" subtitle="Filter by department or staff member">
+      <Panel title="On-Call Roster" subtitle="Search personnel and update availability when authorized.">
+        {statusMessage && <p className="ops-inline-success" role="status"><Check size={15}/>{statusMessage}</p>}
         <div className="ops-filter-row">
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search staff..." /></label>
-          <label>Department<select value={department} onChange={(event) => setDepartment(event.target.value)}><option>All departments</option>{demoDepartments.map((d) => <option key={d.id}>{d.name}</option>)}</select></label>
+          <label>Department
+            <select value={department} onChange={(event) => setDepartment(event.target.value)}>
+              <option>All departments</option>
+              {demoDepartments.map((item) => <option key={item.id}>{item.name}</option>)}
+            </select>
+          </label>
         </div>
         <div className="ops-staff-grid">
           {rows.map((person) => <article className="ops-staff-card" key={person.id}>
-            <div className="ops-staff-card-head"><span className="ops-avatar">{person.name.split(" ").map((v) => v[0]).join("")}</span><StatusTag tone={person.status === "On call" ? "success" : "neutral"}>{person.status}</StatusTag></div>
+            <div className="ops-staff-card-head"><span className="ops-avatar">{person.name.split(" ").map((v) => v[0]).join("")}</span><StatusTag tone={person.status === "On call" ? "success" : person.status === "Unavailable" ? "danger" : "neutral"}>{person.status}</StatusTag></div>
             <strong>{person.name}</strong><small>{person.title}</small><span className="ops-muted">{person.department} · {person.shift} shift</span>
             <div className="ops-contact-grid"><div><small>Extension</small><strong>{person.extension}</strong></div><div><small>Pager</small><strong>{person.pager}</strong></div></div>
+            <label className="ops-staff-status">Availability
+              <select
+                value={person.status}
+                disabled={!canManageAvailability}
+                onChange={(event) => updateStatus(person.id, event.target.value)}
+              >
+                <option>Available</option><option>On call</option><option>Unavailable</option>
+              </select>
+            </label>
           </article>)}
         </div>
         {!rows.length && <EmptySearch />}
       </Panel>
-      <div className="notice">All personnel, extensions, pager numbers, and availability statuses are fictional examples. The pager hub does not send real alerts or contact actual staff.</div>
     </div>
   );
 }
 
+
 export function HrPayroll() {
-  const [requests, setRequests] = useState(demoLeaveRequests);
+  const today = new Date();
+  const toDateString = (date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+  const minDate = toDateString(today);
+  const targetMonth = new Date(today.getFullYear(), today.getMonth() + 6, 1);
+  const targetMonthLastDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
+  const maxDateObject = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(today.getDate(), targetMonthLastDay));
+  const maxDate = toDateString(maxDateObject);
+  const [requests, setRequests] = useSessionState("st-hubert-hr-leave-requests", demoLeaveRequests);
   const [leaveType, setLeaveType] = useState("Vacation leave");
   const [leaveDate, setLeaveDate] = useState("");
   const [leaveDays, setLeaveDays] = useState("1");
   const [message, setMessage] = useState("");
+
   function submit(event) {
     event.preventDefault();
-    setRequests((current) => [{ id:`LEAVE-${Date.now()}`, type:leaveType, dates:leaveDate, days:Number(leaveDays), status:"Pending manager review" }, ...current]);
-    setMessage("Demo leave request added to this page session. No HR system was updated.");
+    if (!leaveDate || leaveDate < minDate || leaveDate > maxDate) {
+      setMessage("Choose a requested date from today through the next six months.");
+      return;
+    }
+    setRequests((current) => [{
+      id: `LEAVE-${Date.now()}`,
+      type: leaveType,
+      dates: leaveDate,
+      days: Number(leaveDays),
+      status: "Pending manager review",
+    }, ...current]);
+    setMessage("Leave request added to the current browser session. It has not been sent to an HR system.");
     setLeaveDate("");
     setLeaveDays("1");
   }
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="HUMAN CAPITAL · EMPLOYEE SERVICES" title="HR & payroll self-service" subtitle="Review a sample employee leave balance, payroll calendar, and request workflow." />
+      <PageIntro eyebrow="HUMAN CAPITAL · EMPLOYEE SERVICES" title="HR & Payroll Self-Service" subtitle="Review employee leave balances, payroll information, and time-off request status." />
       <div className="metric-grid four">
-        <MetricCard label="Vacation balance" value="12.5 days" detail="Fictional employee profile" />
-        <MetricCard label="Sick leave balance" value="8 days" detail="Sample balance" />
-        <MetricCard label="Next pay period" value="Dec 1–15" detail="Illustrative calendar" />
-        <MetricCard label="Benefits enrollment" value="Open" detail="Sample enrollment window" />
+        <MetricCard label="Vacation Balance" value="Not Available" detail="HR data service is not connected" />
+        <MetricCard label="Sick Leave Balance" value="Not Available" detail="HR data service is not connected" />
+        <MetricCard label="Next Pay Period" value="Not Available" detail="Payroll data service is not connected" />
+        <MetricCard label="Benefits Enrollment" value="Not Available" detail="Benefits data service is not connected" />
       </div>
       <div className="ops-two-column">
-        <Panel title="Submit time-off request" subtitle="Local demonstration workflow">
+        <Panel title="Submit Time-Off Request" subtitle="Choose a leave type, date, and duration.">
           <form className="ops-form-stack" onSubmit={submit}>
-            <label>Leave type<select value={leaveType} onChange={(event) => setLeaveType(event.target.value)}><option>Vacation leave</option><option>Sick leave</option><option>Personal leave</option></select></label>
-            <label>Requested date<input type="date" required value={leaveDate} onChange={(event) => setLeaveDate(event.target.value)} /></label>
-            <label>Number of days<input type="number" min="0.5" max="10" step="0.5" value={leaveDays} onChange={(event) => setLeaveDays(event.target.value)} /></label>
-            <button className="primary-button" type="submit">Submit demo request</button>
+            <label>Leave Type<select value={leaveType} onChange={(event) => setLeaveType(event.target.value)}><option>Vacation leave</option><option>Sick leave</option><option>Personal leave</option></select></label>
+            <label>Requested Date
+              <input type="date" required min={minDate} max={maxDate} value={leaveDate} onChange={(event) => setLeaveDate(event.target.value)}/>
+              <small className="ops-field-help">Requests may be submitted up to six months ahead.</small>
+            </label>
+            <label>Number of Days<input type="number" min="0.5" max="10" step="0.5" value={leaveDays} onChange={(event) => setLeaveDays(event.target.value)}/></label>
+            <button className="primary-button" type="submit">Submit Request</button>
           </form>
-          {message && <p className="ops-inline-success"><Check size={15}/>{message}</p>}
+          {message && <p className="ops-inline-success" role="status">{message}</p>}
         </Panel>
-        <Panel title="Payroll & benefits" subtitle="Sample employee self-service details">
+        <Panel title="Payroll & Benefits" subtitle="Payroll and enrollment information requires an HR service connection.">
           <div className="ops-summary-list">
-            <div><span>Pay schedule</span><strong>Twice monthly</strong></div>
-            <div><span>Next pay date</span><strong>December 15, 2026</strong></div>
-            <div><span>Benefits enrollment</span><StatusTag tone="success">Open</StatusTag></div>
-            <div><span>Medical plan</span><strong>Demo plan · Tier 1</strong></div>
-            <div><span>Retirement plan</span><strong>Enrollment available</strong></div>
+            <div><span>Pay Schedule</span><strong>Not Connected</strong></div>
+            <div><span>Next Pay Date</span><strong>Not Connected</strong></div>
+            <div><span>Benefits Enrollment</span><StatusTag tone="neutral">Not Connected</StatusTag></div>
+            <div><span>Medical Plan</span><strong>Not Connected</strong></div>
+            <div><span>Retirement Plan</span><strong>Not Connected</strong></div>
           </div>
         </Panel>
       </div>
-      <Panel title="Leave request history" subtitle="Sample records, including requests added above">
-        <div className="table-scroll"><table><thead><tr><th>Request</th><th>Leave type</th><th>Dates</th><th>Days</th><th>Status</th></tr></thead><tbody>{requests.map((item) => <tr key={item.id}><td>{item.id}</td><td>{item.type}</td><td>{item.dates}</td><td>{item.days}</td><td><StatusTag tone={item.status === "Approved" ? "success" : "warning"}>{item.status}</StatusTag></td></tr>)}</tbody></table></div>
+      <Panel title="Leave Request History" subtitle="Requests prepared in the current browser session.">
+        <div className="table-scroll"><table><thead><tr><th>Request</th><th>Leave Type</th><th>Dates</th><th>Days</th><th>Status</th></tr></thead><tbody>{requests.map((item) => <tr key={item.id}><td>{item.id}</td><td>{item.type}</td><td>{item.dates}</td><td>{item.days}</td><td><StatusTag tone={item.status === "Approved" ? "success" : "warning"}>{item.status}</StatusTag></td></tr>)}</tbody></table></div>
       </Panel>
-      <div className="notice">This page does not contain actual employee payroll, benefits, or leave records. Form submissions are stored only in temporary page state.</div>
     </div>
   );
 }
 
-export function Workforce() {
-  const departmentStaff = [...demoDepartments].sort((a,b) => b.staff - a.staff);
+
+export function Workforce({ publicAggregate = false }) {
+  const [summary, setSummary] = useState(null);
+  const [departments, setDepartments] = useState([]);
+  const [loading, setLoading] = useState(!publicAggregate);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (publicAggregate) {
+      setLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    Promise.all([
+      api.workforceSummary({ force: true }),
+      api.workforceDepartments({ force: true }),
+    ]).then(([summaryResponse, departmentResponse]) => {
+      if (!summaryResponse.success || !departmentResponse.success) {
+        throw new Error("Workforce information could not be retrieved.");
+      }
+      if (active) {
+        setSummary(summaryResponse.data || {});
+        setDepartments(departmentResponse.data || []);
+        setError("");
+      }
+    }).catch((requestError) => {
+      if (active) setError(requestError.message || "Unable to load workforce information.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+
+    return () => { active = false; };
+  }, [publicAggregate]);
+
+  if (publicAggregate) {
+    return (
+      <div className="page-stack ops-page">
+        <PageIntro eyebrow="HUMAN CAPITAL · ANALYTICS" title="Workforce Management" subtitle="Workforce reporting and department distribution." />
+        <div className="ops-reference-callout">
+          <ShieldCheck size={18}/>
+          <span>Workforce records are not included in the public aggregate release. The private Workforce API must be available before live department figures can be displayed.</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) return <Loading />;
+  if (error) return <ErrorState message={error} />;
+
+  const currency = (value) => Number(value || 0).toLocaleString("en-PH", { maximumFractionDigits: 0 });
+  const totalStaff = Number(summary?.total_department_staff_members ?? 0);
+  const staffRecords = Number(summary?.total_staff_records ?? 0);
+  const departmentsCount = Number(summary?.total_departments ?? departments.length);
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="HUMAN CAPITAL · ANALYTICS" title="Workforce management" subtitle="Monitor illustrative staffing levels, department distribution, shift coverage, and workforce assignments." />
+      <PageIntro eyebrow="HUMAN CAPITAL · ANALYTICS" title="Workforce Management" subtitle="Monitor department structure, staffing totals, and reported payroll aggregates." />
       <div className="metric-grid four">
-        <MetricCard label="Staff directory entries" value="163" detail="Fictional demonstration total" />
-        <MetricCard label="Departments" value={demoDepartments.length} detail="Sample organizational units" />
-        <MetricCard label="Day / night coverage" value="26 / 22" detail="Sample shift roster" />
-        <MetricCard label="On-call personnel" value={demoStaff.filter((x) => x.status === "On call").length} detail="From demo roster" />
+        <MetricCard label="Distinct Staff Members" value={formatCount(totalStaff)} detail="Summed departmental headcount" />
+        <MetricCard label="Staff Records" value={formatCount(staffRecords)} detail="Records represented in workforce views" />
+        <MetricCard label="Departments" value={formatCount(departmentsCount)} detail="Departments in the workforce summary" />
+        <MetricCard label="Recorded Monthly Salary" value={currency(summary?.total_recorded_monthly_salary)} detail="Database-reported monthly salary aggregate" />
       </div>
-      <div className="ops-two-column">
-        <Panel title="Department staffing distribution" subtitle="Illustrative headcount by department">
-          <div className="ops-bars">
-            {departmentStaff.map((item) => <div className="ops-bar-row" key={item.id}>
-              <div className="ops-bar-heading"><strong>{item.name}</strong><span>{item.staff} staff</span></div>
-              <div className="ops-bar-track"><span style={{width:`${item.staff / 32 * 100}%`}} /></div>
-            </div>)}
+      <Panel title="Department Staffing Distribution" subtitle="Department-level counts returned by the workforce endpoint.">
+        {departments.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th>Department</th><th>Location</th><th>Distinct Staff Members</th><th>Staff Records</th><th>Recorded Monthly Salary</th></tr></thead>
+              <tbody>{departments.map((item) => (
+                <tr key={item.DEP_ID}>
+                  <td><strong>{item.DEP_NAME}</strong></td>
+                  <td>{item.DEP_LOC || "—"}</td>
+                  <td>{formatCount(item.distinct_staff_members)}</td>
+                  <td>{formatCount(item.staff_records)}</td>
+                  <td>{currency(item.sum_recorded_monthly_salary)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
           </div>
-        </Panel>
-        <Panel title="Workforce indicators" subtitle="Sample management view">
-          <div className="ops-summary-list">
-            <div><span>Scheduled in current sample</span><strong>48 staff</strong></div>
-            <div><span>Day shift</span><strong>26 staff</strong></div>
-            <div><span>Night shift</span><strong>22 staff</strong></div>
-            <div><span>On-call coverage</span><strong>4 staff</strong></div>
-            <div><span>Pending shift swaps</span><StatusTag tone="warning">2 requests</StatusTag></div>
-          </div>
-        </Panel>
+        ) : <EmptySearch label="The workforce endpoint returned no department records." />}
+      </Panel>
+      <Panel title="Workforce Metric Definitions" subtitle="Definitions for the figures supplied by the current database view.">
+        <div className="ops-summary-list">
+          <div><span>Distinct Staff Members</span><strong>Count of distinct staff members per department, summed across departments.</strong></div>
+          <div><span>Staff Records</span><strong>Number of workforce records represented in the reporting view.</strong></div>
+          <div><span>Monthly Salary Aggregate</span><strong>Sum of recorded monthly salaries as returned by the workforce view.</strong></div>
+        </div>
+      </Panel>
+      <div className="ops-reference-callout">
+        <ShieldCheck size={18}/>
+        <span>The available workforce API provides department-level aggregates, not an employee directory, schedules, leave balances, or payroll transaction access.</span>
       </div>
-      <Panel title="Department directory" subtitle="Department hierarchy and staffing totals">
-        <div className="table-scroll"><table><thead><tr><th>Department</th><th>Department lead</th><th>Location</th><th>Staff count</th><th>Roster</th></tr></thead><tbody>{departmentStaff.map((item) => <tr key={item.id}><td><strong>{item.name}</strong></td><td>{item.head}</td><td>{item.location}</td><td>{item.staff}</td><td><Link to="/schedules">View shifts</Link></td></tr>)}</tbody></table></div>
-      </Panel>
-
-      <Panel title="Staff directory" subtitle="Sample personnel roster · fictional names and assignments">
-        <div className="table-scroll"><table><thead><tr><th>Staff member</th><th>Role</th><th>Department</th><th>Shift</th><th>Availability</th></tr></thead><tbody>{demoStaff.map((person) => <tr key={person.id}><td><strong>{person.name}</strong><small>{person.id}</small></td><td>{person.title}</td><td>{person.department}</td><td><StatusTag tone={person.shift === "Night" ? "night" : "day"}>{person.shift}</StatusTag></td><td><StatusTag tone={person.status === "On call" ? "success" : "neutral"}>{person.status}</StatusTag></td></tr>)}</tbody></table></div>
-      </Panel>
-      <div className="ops-quick-links"><Link to="/schedules"><CalendarDays size={15}/> Shift schedules</Link><Link to="/pager"><Phone size={15}/> On-call pager hub</Link><Link to="/hr"><Users size={15}/> HR self-service</Link></div>
     </div>
   );
 }
 
 export function Inventory() {
+  const [items, setItems] = useSessionState("st-hubert-inventory-register", demoInventory);
+  const [movements, setMovements] = useSessionState("st-hubert-inventory-movements", demoInventoryMovements);
+  const [vendors] = useSessionState("st-hubert-vendor-directory", demoVendors);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All categories");
-  const [requested, setRequested] = useState([]);
-  const [requestMessage, setRequestMessage] = useState("");
-  const rows = demoInventory.filter((item) =>
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingSku, setEditingSku] = useState(null);
+  const [message, setMessage] = useState("");
+  const [form, setForm] = useState({
+    sku: "", item: "", category: "Clinical supplies", location: "", unit: "units", stock: "0", reorder: "0",
+  });
+  const rows = items.filter((item) =>
     (category === "All categories" || item.category === category) &&
     `${item.sku} ${item.item} ${item.location}`.toLowerCase().includes(query.toLowerCase())
   );
-  const lowStock = demoInventory.filter((item) => item.stock <= item.reorder);
+  const lowStock = items.filter((item) => Number(item.stock) <= Number(item.reorder));
+  const totalReceived = movements.filter((item) => item.movement === "Received").reduce((sum, item) => sum + Math.abs(Number(item.quantity) || 0), 0);
+  const totalIssued = movements.filter((item) => item.movement === "Issued").reduce((sum, item) => sum + Math.abs(Number(item.quantity) || 0), 0);
+  const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; })();
+
+  function resetForm() {
+    setForm({ sku: "", item: "", category: "Clinical supplies", location: "", unit: "units", stock: "0", reorder: "0" });
+    setEditingSku(null);
+    setFormOpen(false);
+  }
+
+  function startEdit(item) {
+    setEditingSku(item.sku);
+    setForm({
+      sku: item.sku,
+      item: item.item,
+      category: item.category,
+      location: item.location,
+      unit: item.unit,
+      stock: String(item.stock),
+      reorder: String(item.reorder),
+    });
+    setFormOpen(true);
+    setMessage("");
+  }
+
+  function addMovement(item, movement, quantity) {
+    setMovements((current) => [{
+      date: today,
+      sku: item.sku,
+      item: item.item,
+      movement,
+      quantity,
+      location: item.location,
+    }, ...current]);
+  }
+
+  function saveItem(event) {
+    event.preventDefault();
+    setMessage("");
+    const next = {
+      sku: form.sku.trim().toUpperCase(),
+      item: form.item.trim(),
+      category: form.category,
+      location: form.location.trim(),
+      unit: form.unit.trim() || "units",
+      stock: Number(form.stock),
+      reorder: Number(form.reorder),
+      received: 0,
+      issued: 0,
+    };
+    if (!next.sku || !next.item || !next.location || next.stock < 0 || next.reorder < 0) return;
+
+    if (editingSku) {
+      const previous = items.find((item) => item.sku === editingSku);
+      if (next.sku !== editingSku && items.some((item) => item.sku === next.sku)) {
+        setMessage("That SKU is already in use.");
+        return;
+      }
+      setItems((current) => current.map((item) => item.sku === editingSku ? next : item));
+      const delta = next.stock - Number(previous?.stock || 0);
+      addMovement(next, delta === 0 ? "Updated" : "Adjustment", delta);
+      setMessage(`${next.item} was updated in the current inventory register.`);
+    } else {
+      if (items.some((item) => item.sku === next.sku)) {
+        setMessage("That SKU is already in use.");
+        return;
+      }
+      setItems((current) => [next, ...current]);
+      addMovement(next, "Added", next.stock);
+      setMessage(`${next.item} was added to the current inventory register.`);
+    }
+    resetForm();
+  }
+
+  function removeItem(item) {
+    if (!window.confirm(`Remove ${item.item} (${item.sku}) from the inventory register?`)) return;
+    setItems((current) => current.filter((entry) => entry.sku !== item.sku));
+    addMovement(item, "Removed", -Number(item.stock || 0));
+    setMessage(`${item.item} was removed from the current inventory register.`);
+  }
+
+  function receiveOne(item) {
+    const next = { ...item, stock: Number(item.stock || 0) + 1 };
+    setItems((current) => current.map((entry) => entry.sku === item.sku ? next : entry));
+    addMovement(next, "Received", 1);
+    setMessage(`1 ${item.unit} recorded as received for ${item.item}.`);
+  }
+
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="LOGISTICS · SUPPLY CHAIN" title="Inventory management" subtitle="Review sample medical supplies, equipment availability, replenishment signals, and inventory movements." />
+      <PageIntro
+        eyebrow="LOGISTICS · SUPPLY CHAIN"
+        title="Inventory Management"
+        subtitle="Review supply levels, equipment records, stock changes, and supplier information."
+        action={<button className="primary-button" type="button" onClick={() => { resetForm(); setFormOpen(true); }}>Add Inventory Item</button>}
+      />
       <div className="metric-grid four">
-        <MetricCard label="Tracked items" value={demoInventory.length} detail="Fictional stock records" />
-        <MetricCard label="Low-stock alerts" value={lowStock.length} detail="At or below reorder level" />
-        <MetricCard label="Received today" value="60" detail="Sample units" />
-        <MetricCard label="Issued today" value="44" detail="Sample units" />
+        <MetricCard label="Tracked Items" value={items.length} detail="Items in the current register" />
+        <MetricCard label="Low-Stock Alerts" value={lowStock.length} detail="At or below reorder level" />
+        <MetricCard label="Quantity Received" value={formatCount(totalReceived)} detail="Units recorded in movements" />
+        <MetricCard label="Quantity Issued" value={formatCount(totalIssued)} detail="Units recorded in movements" />
       </div>
-      <Panel title="Stock overview" subtitle="Filter by item, SKU, category, or storage location">
+      {message && <p className="ops-inline-success" role="status"><Check size={15}/>{message}</p>}
+
+      {formOpen && (
+        <Panel title={editingSku ? "Edit Inventory Item" : "Add Inventory Item"} subtitle="Complete the item details and stock levels.">
+          <form className="ops-form-grid" onSubmit={saveItem}>
+            <label>SKU
+              <input required maxLength={40} value={form.sku} onChange={(event) => setForm((current) => ({ ...current, sku: event.target.value }))} />
+            </label>
+            <label>Item Name
+              <input required maxLength={100} value={form.item} onChange={(event) => setForm((current) => ({ ...current, item: event.target.value }))} />
+            </label>
+            <label>Category
+              <select value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))}>
+                <option>PPE</option><option>Clinical supplies</option><option>Environmental services</option><option>Patient intake</option><option>Equipment</option>
+              </select>
+            </label>
+            <label>Storage Location
+              <input required maxLength={80} value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} />
+            </label>
+            <label>Unit
+              <input required maxLength={20} value={form.unit} onChange={(event) => setForm((current) => ({ ...current, unit: event.target.value }))} />
+            </label>
+            <label>Quantity On Hand
+              <input required type="number" min="0" step="1" value={form.stock} onChange={(event) => setForm((current) => ({ ...current, stock: event.target.value }))} />
+            </label>
+            <label>Reorder Level
+              <input required type="number" min="0" step="1" value={form.reorder} onChange={(event) => setForm((current) => ({ ...current, reorder: event.target.value }))} />
+            </label>
+            <div className="ops-form-full ops-form-actions">
+              <button className="primary-button" type="submit">{editingSku ? "Save Changes" : "Add Item"}</button>
+              <button className="quiet-button" type="button" onClick={resetForm}>Cancel</button>
+            </div>
+          </form>
+        </Panel>
+      )}
+
+      <Panel title="Stock Overview" subtitle="Filter by item, SKU, category, or storage location.">
         <div className="ops-filter-row">
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search inventory..." /></label>
-          <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option>All categories</option>{[...new Set(demoInventory.map((x) => x.category))].map((value) => <option key={value}>{value}</option>)}</select></label>
+          <label>Category
+            <select value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option>All categories</option>{[...new Set(items.map((item) => item.category))].map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>
         </div>
-        {requestMessage && <p className="ops-inline-success"><Check size={15}/>{requestMessage}</p>}
-        <div className="table-scroll"><table><thead><tr><th>Item / SKU</th><th>Category</th><th>Location</th><th>On hand</th><th>Reorder level</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows.map((item) => {
-          const low = item.stock <= item.reorder;
-          const sent = requested.includes(item.sku);
-          return <tr key={item.sku}><td><strong>{item.item}</strong><small>{item.sku}</small></td><td>{item.category}</td><td>{item.location}</td><td>{item.stock} {item.unit}</td><td>{item.reorder} {item.unit}</td><td><StatusTag tone={low ? "warning" : "success"}>{low ? "Low stock" : "In stock"}</StatusTag></td><td><button className="quiet-button" disabled={sent} onClick={() => { setRequested((current) => [...current, item.sku]); setRequestMessage(`${item.item} was added to the local restock request list. No purchase order was created.`); }}>{sent ? <><Check size={14}/> Requested</> : "Request restock"}</button></td></tr>;
-        })}</tbody></table></div>
-        {!rows.length && <EmptySearch />}
-      </Panel>
-      <Panel title="Recent inventory movements" subtitle="Sample receipts and issues">
-        <div className="table-scroll"><table><thead><tr><th>Date</th><th>Item</th><th>SKU</th><th>Movement</th><th>Quantity</th><th>Location</th></tr></thead><tbody>{demoInventoryMovements.map((movement,index) => <tr key={index}><td>{movement.date}</td><td>{movement.item}</td><td>{movement.sku}</td><td><StatusTag tone={movement.movement === "Received" ? "success" : "neutral"}>{movement.movement}</StatusTag></td><td>{movement.quantity}</td><td>{movement.location}</td></tr>)}</tbody></table></div>
+        {rows.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th>Item Name / SKU</th><th>Category</th><th>Location</th><th>On Hand</th><th>Reorder Level</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>{rows.map((item) => {
+                const low = Number(item.stock) <= Number(item.reorder);
+                return (
+                  <tr key={item.sku}>
+                    <td><div className="ops-inventory-name"><strong>{item.item}</strong><small>{item.sku}</small></div></td>
+                    <td>{item.category}</td><td>{item.location}</td><td>{item.stock} {item.unit}</td><td>{item.reorder} {item.unit}</td>
+                    <td><StatusTag tone={low ? "warning" : "success"}>{low ? "Low Stock" : "In Stock"}</StatusTag></td>
+                    <td><div className="ops-row-actions">
+                      <button type="button" className="quiet-button" onClick={() => receiveOne(item)}>Receive +1</button>
+                      <button type="button" className="quiet-button" onClick={() => startEdit(item)}>Edit</button>
+                      <button type="button" className="quiet-button ops-delete-button" onClick={() => removeItem(item)}>Remove</button>
+                    </div></td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+          </div>
+        ) : <EmptySearch />}
       </Panel>
 
-      <Panel title="Supplier & vendor directory" subtitle="Sample approved suppliers and review states">
-        <div className="table-scroll"><table><thead><tr><th>Vendor</th><th>Category</th><th>Contact</th><th>Last delivery</th><th>Status</th></tr></thead><tbody>{demoVendors.map((vendor) => <tr key={vendor.id}><td><strong>{vendor.name}</strong><small>{vendor.id}</small></td><td>{vendor.category}</td><td>{vendor.contact}</td><td>{vendor.lastDelivery}</td><td><StatusTag tone={vendor.status === "Approved" ? "success" : "warning"}>{vendor.status}</StatusTag></td></tr>)}</tbody></table></div>
+      <Panel title="Recent Inventory Movements" subtitle="Every create, edit, receipt, and removal is listed here.">
+        <div className="table-scroll">
+          <table>
+            <thead><tr><th>Date</th><th>Item Name / SKU</th><th>Movement</th><th>Quantity Change</th><th>Location</th></tr></thead>
+            <tbody>{movements.map((movement, index) => (
+              <tr key={`${movement.date}-${movement.sku}-${index}`}>
+                <td>{movement.date}</td>
+                <td><div className="ops-inventory-name"><strong>{movement.item}</strong><small>{movement.sku}</small></div></td>
+                <td><StatusTag tone={movement.movement === "Received" || movement.movement === "Added" ? "success" : "neutral"}>{movement.movement}</StatusTag></td>
+                <td>{movement.quantity > 0 ? "+" : ""}{movement.quantity}</td>
+                <td>{movement.location}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
       </Panel>
-      <div className="notice">Stock quantities, SKUs, locations, vendors, and movements are fictional. Restock actions change only the local demonstration view and do not create purchase orders or update a warehouse system.</div>
+
+      <Panel title="Supplier & Vendor Directory" subtitle="Supplier contact and review information.">
+        <div className="table-scroll"><table><thead><tr><th>Vendor</th><th>Category</th><th>Contact</th><th>Last Delivery</th><th>Status</th></tr></thead><tbody>{vendors.map((vendor) => <tr key={vendor.id}><td><strong>{vendor.name}</strong><small>{vendor.id}</small></td><td>{vendor.category}</td><td>{vendor.contact}</td><td>{vendor.lastDelivery}</td><td><StatusTag tone={vendor.status === "Approved" ? "success" : "warning"}>{vendor.status}</StatusTag></td></tr>)}</tbody></table></div>
+      </Panel>
     </div>
   );
 }
+
+

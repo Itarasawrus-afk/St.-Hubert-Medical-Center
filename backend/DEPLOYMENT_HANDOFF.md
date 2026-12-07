@@ -310,3 +310,22 @@ deployment.
 deployment is authorized by this document. Deploy only after the project
 owner approves the reviewed repository revision and the deployment team
 confirms its target environment.
+
+
+------------------------------------------------------------------------
+
+## 11. Existing API deployment and data boundary
+
+The frontend revision uses the existing `/api/v1` service. The browser checks the API health response for a connected database and a non-read-only status; it does not require a special `publication_mode=full_api` field.
+
+The public aggregate snapshot mode is not part of the current frontend release path. The existing FastAPI service, its database connection, and the Nginx/API reverse-proxy route are maintained by the project owner and deployment administrator. This handoff does not request or require a separate Nginx activation step. Do not run a separate API activation procedure or manually alter the live Nginx configuration based on this document.
+
+The public application must remain connected only to the approved synthetic project dataset. Keep credentials, database configuration, and TLS CA files outside version control. The optional `STHUBERT_EMPTY_PREVIEW` safeguard is distinct from the former public aggregate snapshot mode; its production setting must be managed by the project owner or deployment administrator.
+
+The current sign-in role selector is client-side navigation, not authentication. The backend routes do not enforce per-user identity or role permissions. A publicly reachable API may therefore expose the configured dataset and available write endpoints. Do not use real patient or other confidential records until server-side authentication, authorization, audit logging, and institutional security/privacy review are implemented.
+
+### API coverage boundary
+
+The API currently supports patient directory, patient record, patient create and update, visits/LOS, billing summary/trends, workforce summary, inventory summary/movement reads, and model inference where the corresponding endpoints and data are available.
+
+Several operational interface workflows remain browser-session state: bed CRUD, shift-swap requests and decisions, pager availability, inventory create/edit/remove and movement logging, document metadata, and HR leave requests. Patient intake is still a validated form preview, and billing does not yet support bill editing or payment posting.

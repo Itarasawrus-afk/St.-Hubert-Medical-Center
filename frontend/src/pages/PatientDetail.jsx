@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
-import { DEMO_PATIENT_LABEL, getDemoPatient } from "../demoPatients";
+import { getDemoPatient } from "../demoPatients";
 import Panel from "../components/Panel";
 import { Loading, ErrorState, EmptyState } from "../components/State";
 
@@ -16,6 +16,21 @@ const EMPTY_FORM = {
   email_address: "",
   marital_status: "",
 };
+
+function getReferencePatientRecord(patientId) {
+  const record = getDemoPatient(patientId);
+  if (!record?.patient) return record;
+
+  try {
+    const edits = JSON.parse(window.sessionStorage.getItem("st-hubert-patient-edits") || "{}");
+    return {
+      ...record,
+      patient: { ...record.patient, ...(edits[patientId] || {}) },
+    };
+  } catch {
+    return record;
+  }
+}
 
 export default function PatientDetail({ demo = false }) {
   const { patientId } = useParams();
@@ -31,7 +46,8 @@ export default function PatientDetail({ demo = false }) {
 
 function PatientRecord({ patientId, demo }) {
   const [liveRecord, setLiveRecord] = useState(null);
-  const record = demo ? getDemoPatient(patientId) : liveRecord;
+  const [referenceRecord, setReferenceRecord] = useState(() => getReferencePatientRecord(patientId));
+  const record = demo ? referenceRecord : liveRecord;
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(!demo);
 
@@ -66,12 +82,11 @@ function PatientRecord({ patientId, demo }) {
   }
 
   useEffect(() => {
+    if (demo) setReferenceRecord(getReferencePatientRecord(patientId));
     loadRecord();
   }, [demo, patientId]);
 
   function startEditing(patient) {
-    if (demo) return;
-
     setForm({
       first_name: patient.F_NAME || "",
       middle_name: patient.M_NAME || "",
@@ -104,8 +119,6 @@ function PatientRecord({ patientId, demo }) {
 
   async function saveChanges(event) {
     event.preventDefault();
-    if (demo) return;
-
     setSaving(true);
     setSaveMessage("");
     setSaveError("");
@@ -125,14 +138,38 @@ function PatientRecord({ patientId, demo }) {
         marital_status: form.marital_status.trim() || null,
       };
 
-      await api.updatePatient(patientId, payload);
+      if (demo) {
+        const updates = {
+          F_NAME: payload.first_name,
+          M_NAME: payload.middle_name || "",
+          L_NAME: payload.last_name,
+          GEN_CD: payload.gender_code,
+          GEN_DES: ({ 0: "Male", 1: "Female", 2: "Other" })[payload.gender_code] || "Other",
+          DT_BRT: payload.date_of_birth || "",
+          CON_NO: payload.contact_number || "",
+          EM_ADD: payload.email_address || "",
+          MAR_ST: payload.marital_status || "",
+        };
+        let savedEdits = {};
+        try {
+          savedEdits = JSON.parse(window.sessionStorage.getItem("st-hubert-patient-edits") || "{}");
+          savedEdits[patientId] = { ...(savedEdits[patientId] || {}), ...updates };
+          window.sessionStorage.setItem("st-hubert-patient-edits", JSON.stringify(savedEdits));
+        } catch {
+          // Keep the update visible for the current page even if storage is unavailable.
+        }
+        setReferenceRecord((current) => ({
+          ...current,
+          patient: { ...current?.patient, ...updates },
+        }));
+        setSaveMessage("Patient information updated in this browser session. The hospital database was not changed.");
+      } else {
+        await api.updatePatient(patientId, payload);
+        setSaveMessage("Patient Information Updated Successfully.");
+        await loadRecord();
+      }
 
       setEditing(false);
-      setSaveMessage(
-        "Patient information updated successfully."
-      );
-
-      await loadRecord();
     } catch (e) {
       setSaveError(
         e.message || "Unable to update patient information."
@@ -218,12 +255,12 @@ function PatientRecord({ patientId, demo }) {
         <div className="page-title-row">
           <div>
             <p className="eyebrow">PATIENT RECORD</p>
-            <h1>Patient record unavailable</h1>
-            <p className="page-subtitle">{DEMO_PATIENT_LABEL}</p>
+            <h1>Patient Record Unavailable</h1>
+            
           </div>
           <Link className="quiet-button" to="/patients">Back to directory</Link>
         </div>
-        <EmptyState message="No fictional patient record matches this ID." />
+        <EmptyState message="No patient record matches this ID." />
       </div>
     );
   }
@@ -259,7 +296,7 @@ function PatientRecord({ patientId, demo }) {
 
           <h1>{fullName || patient.PAT_ID}</h1>
 
-          {demo && <p className="page-subtitle">{DEMO_PATIENT_LABEL}</p>}
+          
 
           <p className="page-subtitle">
             Patient ID: {patient.PAT_ID}
@@ -284,7 +321,7 @@ function PatientRecord({ patientId, demo }) {
             alignItems: "center",
           }}
         >
-          {!demo && isActive && (
+          {isActive && (
             <button
               type="button"
               className="primary-button"
@@ -360,9 +397,9 @@ function PatientRecord({ patientId, demo }) {
 
       {/* EDIT FORM */}
 
-      {!demo && editing && isActive && (
+      {editing && isActive && (
         <Panel
-          title="Edit patient information"
+          title="Edit Patient Information"
           subtitle="Update the patient's demographic and contact information."
         >
           <form onSubmit={saveChanges}>
@@ -415,7 +452,7 @@ function PatientRecord({ patientId, demo }) {
               </label>
 
               <label>
-                Date of birth
+                Date Of Birth
                 <input
                   type="date"
                   name="date_of_birth"
@@ -429,7 +466,7 @@ function PatientRecord({ patientId, demo }) {
               </label>
 
               <label>
-                Contact number
+                Contact Number
                 <input
                   name="contact_number"
                   value={form.contact_number}
@@ -439,7 +476,7 @@ function PatientRecord({ patientId, demo }) {
               </label>
 
               <label>
-                Email address
+                Email Address
                 <input
                   type="email"
                   name="email_address"
@@ -450,7 +487,7 @@ function PatientRecord({ patientId, demo }) {
               </label>
 
               <label>
-                Marital status
+                Marital Status
                 <select
                   name="marital_status"
                   value={form.marital_status}
@@ -508,7 +545,7 @@ function PatientRecord({ patientId, demo }) {
         </div>
 
         <div className="metric-card">
-          <span className="metric-label">Date of birth</span>
+          <span className="metric-label">Date Of Birth</span>
           <div className="metric-value compact">
             {patient.DT_BRT || "—"}
           </div>
@@ -525,21 +562,21 @@ function PatientRecord({ patientId, demo }) {
 
       {/* PATIENT INFORMATION */}
 
-      <Panel title="Patient information">
+      <Panel title="Patient Information">
         <div className="mini-stats">
 
           <div>
-            <span>Contact number</span>
+            <span>Contact Number</span>
             <b>{patient.CON_NO || "—"}</b>
           </div>
 
           <div>
-            <span>Email address</span>
+            <span>Email Address</span>
             <b>{patient.EM_ADD || "—"}</b>
           </div>
 
           <div>
-            <span>Marital status</span>
+            <span>Marital Status</span>
             <b>{patient.MAR_ST || "—"}</b>
           </div>
 
@@ -549,8 +586,8 @@ function PatientRecord({ patientId, demo }) {
       {/* SUBSEQUENT VISIT SUMMARY */}
 
       <Panel
-        title="30-day subsequent-visit summary"
-        subtitle="Historical proxy, not a confirmed readmission outcome"
+        title="30-Day Subsequent-Visit Summary"
+        subtitle="Historical Subsequent-Visit Proxy"
       >
         {summary ? (
           <div className="mini-stats">
@@ -593,7 +630,7 @@ function PatientRecord({ patientId, demo }) {
       {/* VISIT HISTORY */}
 
       <Panel
-        title="Visit history"
+        title="Visit History"
         subtitle="Recorded patient visits, newest first (up to 100)"
       >
         <div className="table-scroll">

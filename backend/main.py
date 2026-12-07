@@ -94,19 +94,38 @@ def health_check():
         database = test_connection()
         if EMPTY_PREVIEW:
             if not preview_database_is_empty():
-                return JSONResponse({"database_status": "preview_paused", "read_only": True}, status_code=503)
-            return {"database_status": "connected", "read_only": True}
+                return JSONResponse(
+                    {
+                        "database_status": "preview_paused",
+                        "publication_mode": "empty_preview",
+                        "read_only": True,
+                    },
+                    status_code=503,
+                )
+            return {
+                "database_status": "connected",
+                "publication_mode": "empty_preview",
+                "read_only": True,
+            }
 
         return {
             "success": True,
             "api_status": "healthy",
             "database_status": "connected",
+            "read_only": False,
             "database": database
         }
 
     except Exception:
         if EMPTY_PREVIEW:
-            return JSONResponse({"database_status": "unavailable", "read_only": True}, status_code=503)
+            return JSONResponse(
+                {
+                    "database_status": "unavailable",
+                    "publication_mode": "empty_preview",
+                    "read_only": True,
+                },
+                status_code=503,
+            )
         return {
             "success": False,
             "api_status": "running",

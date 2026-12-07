@@ -31,6 +31,8 @@ import {
   Wallet,
   Package,
   Briefcase,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import Dashboard from "./pages/Dashboard";
@@ -99,9 +101,6 @@ const ROLE_PERMISSIONS = {
   ],
 };
 
-const PUBLIC_AGGREGATE_BUILD = import.meta.env.VITE_PUBLIC_AGGREGATE === "1";
-const PUBLIC_AGGREGATE_ROUTES = ["/", "/flow", "/billing"];
-
 // ============================================================
 // NAVIGATION ITEMS
 // ============================================================
@@ -117,7 +116,7 @@ const NAVIGATION_GROUPS = [
   {
     label: "CLINICAL OPERATIONS",
     items: [
-      { label: "Patient Flow & LOS", path: "/flow", icon: Activity },
+      { label: "Patient Flow & Length of Stay", path: "/flow", icon: Activity },
       { label: "Bed Management", path: "/beds", icon: BedDouble },
       { label: "Clinical Risk & Workflow", path: "/risk", icon: Brain },
       { label: "Patient Directory", path: "/patients", icon: Users },
@@ -150,8 +149,8 @@ const NAVIGATION_GROUPS = [
 
 const PAGE_TITLES = {
   "/": "Executive BI Dashboard",
-  "/flow": "Patient Flow & LOS",
-  "/beds": "Patient Flow & Bed Management",
+  "/flow": "Patient Flow & Length of Stay",
+  "/beds": "Bed Management",
   "/risk": "Clinical Risk & Workflow",
   "/patients": "Patient Directory",
   "/intake": "Patient Intake",
@@ -164,7 +163,7 @@ const PAGE_TITLES = {
   "/workforce": "Workforce Management",
   "/inventory": "Inventory Management",
   "/hr": "HR & Payroll Self-Service",
-  "/project-info": "Project Information & Data Use",
+  "/project-info": "Project Information & Privacy Statement",
 };
 
 // ============================================================
@@ -194,15 +193,15 @@ export default function App() {
   const [hasDemoAccess, setHasDemoAccess] = useState(hasDemoSession);
   const [role, setRole] = useState(getSavedDemoRole);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [apiStatus, setApiStatus] = useState(null);
   const checking = apiStatus === null;
-  const publicAggregate = PUBLIC_AGGREGATE_BUILD || apiStatus?.publicAggregate === true;
-  const readOnly = publicAggregate || (apiStatus?.readOnly ?? import.meta.env.PROD);
-  const ready = apiStatus?.ready === true && (!publicAggregate || apiStatus.publicAggregate);
-  const readyStatus = readOnly && !publicAggregate ? "Read-only preview · No records" : "System connected";
+  const publicAggregate = false;
+  const readOnly = apiStatus?.readOnly ?? import.meta.env.PROD;
+  const ready = apiStatus?.ready === true;
   const dataStatus = checking
-    ? "Checking dashboard data"
-    : ready ? readyStatus : "Dashboard data pending";
+    ? "Checking Data Service"
+    : ready ? "System Connected" : "Data Service Unavailable";
 
   const currentTitle = location.pathname === "/login"
     ? "Sign in"
@@ -278,7 +277,7 @@ export default function App() {
       <Routes>
         <Route
           path="/login"
-          element={<Login onDemoAccess={handleDemoAccess} publicAggregate={PUBLIC_AGGREGATE_BUILD} />}
+          element={<Login onDemoAccess={handleDemoAccess} publicAggregate={false} />}
         />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
@@ -289,22 +288,20 @@ export default function App() {
     return <Navigate to="/" replace />;
   }
 
-  const allowedRoutes = checking
-    ? PUBLIC_AGGREGATE_ROUTES
-    : ROLE_PERMISSIONS[role] || [];
+  const allowedRoutes = ROLE_PERMISSIONS[role] || [];
 
   function canAccess(path) {
     return allowedRoutes.includes(path);
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
 
       {/* ==================================================
           SIDEBAR
       ================================================== */}
 
-      <aside className={`sidebar ${mobileMenuOpen ? "sidebar-open" : ""}`}>
+      <aside className={`sidebar ${mobileMenuOpen ? "sidebar-open" : ""} ${sidebarCollapsed ? "sidebar-is-collapsed" : ""}`}>
 
         {/* BRAND */}
 
@@ -341,6 +338,7 @@ export default function App() {
                     <NavLink
                       key={item.path}
                       to={item.path}
+                      title={sidebarCollapsed ? item.label : undefined}
                       end={item.path === "/"}
                       className={({ isActive }) =>
                         `nav-link ${isActive ? "active" : ""}`
@@ -394,6 +392,16 @@ export default function App() {
           <div className="topbar-heading">
             <button
               type="button"
+              className="sidebar-toggle"
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!sidebarCollapsed}
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            >
+              {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+            </button>
+            <button
+              type="button"
               className="mobile-menu-toggle"
               aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileMenuOpen}
@@ -414,10 +422,10 @@ export default function App() {
           </div>
 
           <div className="topbar-controls">
-            <div className="role-display" aria-label={`Demo role: ${role}`}>
+            <div className="role-display" aria-label={`Selected role: ${role}`}>
               <UserCircle size={19} color="#548675" />
               <div>
-                <span className="role-display-label">DEMO ROLE</span>
+                <span className="role-display-label">CURRENT ROLE</span>
                 <strong>{role}</strong>
               </div>
             </div>
@@ -426,8 +434,8 @@ export default function App() {
               type="button"
               className="logout-button"
               onClick={handleLogout}
-              aria-label="Log out of demonstration access"
-              title="End demonstration session"
+              aria-label="Log out of portal session"
+              title="End portal session"
             >
               <LogOut size={16} />
               <span>Log out</span>
@@ -480,7 +488,7 @@ export default function App() {
                 path="/risk"
                 element={
                   canAccess("/risk")
-                    ? <ClinicalRisk demo={publicAggregate} />
+                    ? <ClinicalRisk />
                     : <Navigate to="/" replace />
                 }
               />
@@ -502,7 +510,7 @@ export default function App() {
                 path="/intake"
                 element={
                   canAccess("/intake")
-                    ? <PatientIntake />
+                    ? <PatientIntake publicAggregate={publicAggregate} />
                     : <Navigate to="/" replace />
                 }
               />
@@ -531,12 +539,12 @@ export default function App() {
 
               {/* WORKFORCE & ADMINISTRATIVE MODULES */}
 
-              <Route path="/schedules" element={canAccess("/schedules") ? <Schedules /> : <Navigate to="/" replace />} />
+              <Route path="/schedules" element={canAccess("/schedules") ? <Schedules role={role} /> : <Navigate to="/" replace />} />
               <Route path="/documents" element={canAccess("/documents") ? <DocumentsPolicies /> : <Navigate to="/" replace />} />
               <Route path="/departments" element={canAccess("/departments") ? <DepartmentDirectory /> : <Navigate to="/" replace />} />
               <Route path="/formulary" element={canAccess("/formulary") ? <Formulary /> : <Navigate to="/" replace />} />
-              <Route path="/pager" element={canAccess("/pager") ? <PagerHub /> : <Navigate to="/" replace />} />
-              <Route path="/workforce" element={canAccess("/workforce") ? <Workforce /> : <Navigate to="/" replace />} />
+              <Route path="/pager" element={canAccess("/pager") ? <PagerHub role={role} /> : <Navigate to="/" replace />} />
+              <Route path="/workforce" element={canAccess("/workforce") ? <Workforce publicAggregate={publicAggregate} /> : <Navigate to="/" replace />} />
               <Route path="/inventory" element={canAccess("/inventory") ? <Inventory /> : <Navigate to="/" replace />} />
               <Route path="/hr" element={canAccess("/hr") ? <HrPayroll /> : <Navigate to="/" replace />} />
 
@@ -559,7 +567,7 @@ export default function App() {
 
           <footer className="site-footer">
             <span>© {new Date().getFullYear()} St. Hubert Medical Center BI Project</span>
-            <Link to="/project-info">Project information & data use</Link>
+            <Link to="/project-info">Project Information & Privacy Statement</Link>
           </footer>
         </main>
 

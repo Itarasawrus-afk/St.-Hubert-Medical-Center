@@ -8,15 +8,17 @@ import {
   Filter,
   X,
   UserPlus,
+  Pencil,
+  ShieldCheck,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { DEMO_PATIENT_LABEL, getDemoDirectory } from "../demoPatients";
+import { getDemoDirectory } from "../demoPatients";
 import Panel from "../components/Panel";
 import { Loading, ErrorState } from "../components/State";
 
 const PAGE_SIZE = 20;
-const DEMO_PAGE_SIZE = 5;
+const DEMO_PAGE_SIZE = 20;
 
 const DEFAULT_FILTERS = {
   sortBy: "patient_id",
@@ -49,6 +51,9 @@ export default function Patients({ role, readOnly, demo = false }) {
 
 function PatientDirectory({ role, readOnly, demo }) {
   const canManagePatients =
+    (role === "Administrator" || role === "Hospital Staff") &&
+    (demo || !readOnly);
+  const canCreatePatients =
     !demo && !readOnly && (role === "Administrator" || role === "Hospital Staff");
 
   const [query, setQuery] = useState("");
@@ -63,6 +68,9 @@ function PatientDirectory({ role, readOnly, demo }) {
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [newPatient, setNewPatient] = useState(EMPTY_PATIENT);
+  const [editingPatient, setEditingPatient] = useState(null);
+  const [editPatientData, setEditPatientData] = useState(EMPTY_PATIENT);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [savingPatient, setSavingPatient] = useState(false);
   const [formError, setFormError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -79,7 +87,18 @@ function PatientDirectory({ role, readOnly, demo }) {
     setError("");
 
     if (demo) {
-      setResult(getDemoDirectory(search, requestedPage, DEMO_PAGE_SIZE, selectedFilters));
+      const directory = getDemoDirectory(search, requestedPage, DEMO_PAGE_SIZE, selectedFilters);
+      let savedEdits = {};
+      try {
+        savedEdits = JSON.parse(window.sessionStorage.getItem("st-hubert-patient-edits") || "{}");
+      } catch {
+        savedEdits = {};
+      }
+      directory.data = directory.data.map((patient) => ({
+        ...patient,
+        ...(savedEdits[patient.PAT_ID] || {}),
+      }));
+      setResult(directory);
       setAppliedDemoSearch({ search, filters: selectedFilters });
       setPage(requestedPage);
       setLoading(false);
@@ -177,7 +196,7 @@ function PatientDirectory({ role, readOnly, demo }) {
     setFormError("");
     setSuccessMessage("");
 
-    if (!canManagePatients) {
+    if (!canCreatePatients) {
       setFormError(
         "You do not have permission to add patient records."
       );
@@ -188,12 +207,12 @@ function PatientDirectory({ role, readOnly, demo }) {
       !newPatient.first_name.trim() ||
       !newPatient.last_name.trim()
     ) {
-      setFormError("First name and last name are required.");
+      setFormError("First Name and last name are required.");
       return;
     }
 
     if (!newPatient.date_of_birth) {
-      setFormError("Date of birth is required.");
+      setFormError("Date Of Birth is required.");
       return;
     }
 
@@ -201,7 +220,7 @@ function PatientDirectory({ role, readOnly, demo }) {
       newPatient.date_of_birth >
       new Date().toISOString().slice(0, 10)
     ) {
-      setFormError("Date of birth cannot be in the future.");
+      setFormError("Date Of Birth cannot be in the future.");
       return;
     }
 
@@ -249,6 +268,113 @@ function PatientDirectory({ role, readOnly, demo }) {
     }
   }
 
+  function openEditForm(patient) {
+    setFormError("");
+    setSuccessMessage("");
+    setShowAddForm(false);
+    setEditingPatient(patient);
+    setEditPatientData({
+      first_name: patient.F_NAME || "",
+      middle_name: patient.M_NAME || "",
+      last_name: patient.L_NAME || "",
+      gender_code: String(patient.GEN_CD ?? 2),
+      date_of_birth: patient.DT_BRT ? String(patient.DT_BRT).slice(0, 10) : "",
+      contact_number: patient.CON_NO || "",
+      email_address: patient.EM_ADD || "",
+      marital_status: patient.MAR_ST || "",
+    });
+  }
+
+  function closeEditForm() {
+    setEditingPatient(null);
+    setEditPatientData(EMPTY_PATIENT);
+    setFormError("");
+  }
+
+  function updateEditPatient(name, value) {
+    setEditPatientData((current) => ({ ...current, [name]: value }));
+  }
+
+  async function handleUpdatePatient(event) {
+    event.preventDefault();
+    setFormError("");
+    setSuccessMessage("");
+
+    if (!canManagePatients || !editingPatient) {
+      setFormError("Patient record editing is not available in this access mode.");
+      return;
+    }
+    if (!editPatientData.first_name.trim() || !editPatientData.last_name.trim()) {
+      setFormError("First Name and last name are required.");
+      return;
+    }
+    if (!editPatientData.date_of_birth) {
+      setFormError("Date Of Birth is required.");
+      return;
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    if (editPatientData.date_of_birth > today) {
+      setFormError("Date Of Birth cannot be in the future.");
+      return;
+    }
+
+    const payload = {
+      first_name: editPatientData.first_name.trim(),
+      middle_name: editPatientData.middle_name.trim() || null,
+      last_name: editPatientData.last_name.trim(),
+      gender_code: Number(editPatientData.gender_code),
+      date_of_birth: editPatientData.date_of_birth,
+      contact_number: editPatientData.contact_number.trim() || null,
+      email_address: editPatientData.email_address.trim() || null,
+      marital_status: editPatientData.marital_status || null,
+    };
+
+    setSavingEdit(true);
+    try {
+      if (demo) {
+        const patientId = editingPatient.PAT_ID;
+        const genderDescription = ({ 0: "Male", 1: "Female", 2: "Other" })[payload.gender_code] || "Other";
+        const updates = {
+          F_NAME: payload.first_name,
+          M_NAME: payload.middle_name || "",
+          L_NAME: payload.last_name,
+          GEN_CD: payload.gender_code,
+          GEN_DES: genderDescription,
+          DT_BRT: payload.date_of_birth,
+          CON_NO: payload.contact_number || "",
+          EM_ADD: payload.email_address || "",
+          MAR_ST: payload.marital_status || "",
+        };
+        let savedEdits = {};
+        try {
+          savedEdits = JSON.parse(window.sessionStorage.getItem("st-hubert-patient-edits") || "{}");
+          savedEdits[patientId] = { ...(savedEdits[patientId] || {}), ...updates };
+          window.sessionStorage.setItem("st-hubert-patient-edits", JSON.stringify(savedEdits));
+        } catch {
+          // Keep the in-memory update available even if session storage is blocked.
+        }
+        setResult((current) => ({
+          ...current,
+          data: (current?.data || []).map((patient) => patient.PAT_ID === patientId
+            ? { ...patient, ...updates }
+            : patient),
+        }));
+        setSuccessMessage(`Patient record ${patientId} was updated in this browser session. The hospital database was not changed.`);
+      } else {
+        await api.updatePatient(editingPatient.PAT_ID, payload);
+        setSuccessMessage(`Patient record ${editingPatient.PAT_ID} was updated successfully.`);
+        await load(query, page, filters);
+      }
+      setEditingPatient(null);
+      setEditPatientData(EMPTY_PATIENT);
+    } catch (e) {
+      setFormError(e.message || "Unable to update patient record.");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   // ==========================================================
   // PAGINATION DATA
   // ==========================================================
@@ -270,13 +396,13 @@ function PatientDirectory({ role, readOnly, demo }) {
       <div className="page-title-row">
         <div>
           <p className="eyebrow">PATIENT RECORDS</p>
-          <h1>Patient directory</h1>
+          <h1>Patient Directory</h1>
           <p className="page-subtitle">
-            {demo ? DEMO_PATIENT_LABEL : "Search, filter, and open patient records."}
+            Search, filter, and open patient records.
           </p>
         </div>
 
-        {canManagePatients && (
+        {canCreatePatients && (
           <button
             type="button"
             className="primary-button"
@@ -292,6 +418,13 @@ function PatientDirectory({ role, readOnly, demo }) {
         )}
       </div>
 
+      {demo && (
+        <div className="ops-reference-callout">
+          <ShieldCheck size={18}/>
+          <span>Patient-level database records are not published on this public website. This directory currently contains 8 reference profiles. Complete patient-directory access requires an approved, authenticated backend connection.</span>
+        </div>
+      )}
+
       {/* SUCCESS MESSAGE */}
 
       {successMessage && (
@@ -302,9 +435,9 @@ function PatientDirectory({ role, readOnly, demo }) {
 
       {/* ADD PATIENT FORM */}
 
-      {showAddForm && canManagePatients && (
+      {showAddForm && canCreatePatients && (
         <Panel
-          title="Add new patient"
+          title="Add New Patient"
           subtitle="Enter the patient's demographic and contact information."
         >
           <form
@@ -312,7 +445,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             onSubmit={handleAddPatient}
           >
             <label>
-              First name *
+              First Name *
               <input
                 type="text"
                 required
@@ -325,7 +458,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Middle name
+              Middle Name
               <input
                 type="text"
                 maxLength={50}
@@ -337,7 +470,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Last name *
+              Last Name *
               <input
                 type="text"
                 required
@@ -365,7 +498,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Date of birth *
+              Date Of Birth *
               <input
                 type="date"
                 required
@@ -378,7 +511,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Contact number
+              Contact Number
               <input
                 type="tel"
                 maxLength={30}
@@ -390,7 +523,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Email address
+              Email Address
               <input
                 type="email"
                 maxLength={150}
@@ -402,7 +535,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             </label>
 
             <label>
-              Marital status
+              Marital Status
               <select
                 value={newPatient.marital_status}
                 onChange={(e) =>
@@ -443,10 +576,53 @@ function PatientDirectory({ role, readOnly, demo }) {
         </Panel>
       )}
 
+            {editingPatient && canManagePatients && (
+        <Panel
+          title={`Edit Patient · ${editingPatient.PAT_ID}`}
+          subtitle="Update the selected patient's demographic and contact information."
+        >
+          <form className="edit-patient-grid" onSubmit={handleUpdatePatient}>
+            <label>First Name *
+              <input required maxLength={50} value={editPatientData.first_name} onChange={(e) => updateEditPatient("first_name", e.target.value)} />
+            </label>
+            <label>Middle Name
+              <input maxLength={50} value={editPatientData.middle_name} onChange={(e) => updateEditPatient("middle_name", e.target.value)} />
+            </label>
+            <label>Last Name *
+              <input required maxLength={50} value={editPatientData.last_name} onChange={(e) => updateEditPatient("last_name", e.target.value)} />
+            </label>
+            <label>Gender
+              <select value={editPatientData.gender_code} onChange={(e) => updateEditPatient("gender_code", e.target.value)}>
+                <option value="0">Male</option><option value="1">Female</option><option value="2">Other / Not specified</option>
+              </select>
+            </label>
+            <label>Date of Birth *
+              <input type="date" required max={new Date().toISOString().slice(0,10)} value={editPatientData.date_of_birth} onChange={(e) => updateEditPatient("date_of_birth", e.target.value)} />
+            </label>
+            <label>Contact Number
+              <input type="tel" maxLength={30} value={editPatientData.contact_number} onChange={(e) => updateEditPatient("contact_number", e.target.value)} />
+            </label>
+            <label>Email Address
+              <input type="email" maxLength={150} value={editPatientData.email_address} onChange={(e) => updateEditPatient("email_address", e.target.value)} />
+            </label>
+            <label>Marital Status
+              <select value={editPatientData.marital_status} onChange={(e) => updateEditPatient("marital_status", e.target.value)}>
+                <option value="">Not specified</option><option value="Married">Married</option><option value="Unmarried">Unmarried</option>
+              </select>
+            </label>
+            {formError && <p className="error-message" role="alert">{formError}</p>}
+            <div className="directory-filter-actions">
+              <button type="submit" className="primary-button" disabled={savingEdit}>{savingEdit ? "Saving..." : "Save Changes"}</button>
+              <button type="button" className="quiet-button" disabled={savingEdit} onClick={closeEditForm}>Cancel</button>
+            </div>
+          </form>
+        </Panel>
+      )}
+
       {/* PATIENT SEARCH */}
 
       <Panel
-        title="Patient search"
+        title="Patient Search"
         subtitle="Search by patient ID or name"
       >
         <form
@@ -503,7 +679,7 @@ function PatientDirectory({ role, readOnly, demo }) {
             <div className="directory-filters">
 
               <label>
-                Sort by
+                Sort By
                 <select
                   value={filters.sortBy}
                   onChange={(e) =>
@@ -512,12 +688,12 @@ function PatientDirectory({ role, readOnly, demo }) {
                 >
                   <option value="patient_id">Patient ID</option>
                   <option value="name">Patient name</option>
-                  <option value="date_of_birth">Date of birth</option>
+                  <option value="date_of_birth">Date Of Birth</option>
                 </select>
               </label>
 
               <label>
-                Sort order
+                Sort Order
                 <select
                   value={filters.sortOrder}
                   onChange={(e) =>
@@ -545,7 +721,7 @@ function PatientDirectory({ role, readOnly, demo }) {
               </label>
 
               <label>
-                Record status
+                Record Status
                 <select
                   value={filters.status}
                   onChange={(e) =>
@@ -567,7 +743,7 @@ function PatientDirectory({ role, readOnly, demo }) {
                 onClick={applyFilters}
                 disabled={loading}
               >
-                Apply filters
+                Apply Filters
               </button>
 
               <button
@@ -598,7 +774,7 @@ function PatientDirectory({ role, readOnly, demo }) {
                     <th>Patient ID</th>
                     <th>Name</th>
                     <th>Gender</th>
-                    <th>Date of birth</th>
+                    <th>Date Of Birth</th>
                     <th>Status</th>
                     <th></th>
                   </tr>
@@ -617,14 +793,19 @@ function PatientDirectory({ role, readOnly, demo }) {
                           : "Inactive"}
                       </td>
                       <td>
-                        <Link
-                          className="table-link"
-                          to={`/patients/${encodeURIComponent(
-                            patient.PAT_ID
-                          )}`}
-                        >
-                          View record
-                        </Link>
+                        <div className="patient-row-actions">
+                          <Link
+                            className="table-link"
+                            to={`/patients/${encodeURIComponent(patient.PAT_ID)}`}
+                          >
+                            View Record
+                          </Link>
+                          {canManagePatients && (
+                            <button type="button" className="table-link-button" onClick={() => openEditForm(patient)}>
+                              <Pencil size={13} /> Edit
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
