@@ -558,6 +558,8 @@ button {
 
 .form-group input,
 .form-group select {
+  box-sizing: border-box;
+  display: block;
   width: 100%;
   min-width: 0;
   height: 42px;
@@ -570,6 +572,14 @@ button {
   font-size: 12px;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-group input[type="date"] {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 42px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 
 .form-group input:focus,
