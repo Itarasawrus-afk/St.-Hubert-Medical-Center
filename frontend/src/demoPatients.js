@@ -1,5 +1,3 @@
-export const DEMO_PATIENT_LABEL = "Academic demo · fictional patient records";
-
 const genderLabels = ["Male", "Female", "Other"];
 
 function demoVisit(id, admission, exit, type, room) {
