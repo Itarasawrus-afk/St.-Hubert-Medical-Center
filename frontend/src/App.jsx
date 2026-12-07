@@ -95,10 +95,6 @@ const ROLE_PERMISSIONS = {
     "/", "/flow", "/beds", "/risk", "/patients", "/intake", "/schedules",
     "/documents", "/departments", "/formulary", "/pager", "/workforce", "/hr", "/project-info",
   ],
-  "Nursing Staff": [
-    "/", "/flow", "/beds", "/risk", "/patients", "/intake", "/schedules",
-    "/documents", "/departments", "/formulary", "/pager", "/workforce", "/hr", "/project-info",
-  ],
   Management: [
     "/", "/flow", "/beds", "/risk", "/billing", "/schedules", "/documents",
     "/departments", "/pager", "/workforce", "/inventory", "/hr", "/project-info",
