@@ -120,26 +120,12 @@ The integrated models are for academic research and technical demonstration only
 - [V2 modeling research and held-out evaluation](../predictive%20model/St_Hubert_V2/README.md)
 
 
-## Full API deployment
+## Existing API deployment
 
-The frontend build no longer enables the public aggregate snapshot. In full
-mode, the API health response must include `publication_mode=full_api`,
-`database_status=connected`, and `read_only=false`.
+The frontend uses the existing same-origin `/api/v1` service. It no longer requires a `publication_mode=full_api` field; readiness uses the ordinary API health response, requiring a connected database and no read-only status.
 
-The EC2 Nginx server must proxy `/api/v1/` to the loopback FastAPI service.
-The legacy aggregate snapshot installer creates exact-match static routes
-and a maintenance fallback; it must not be run after full API activation.
-Use `deploy/public-dashboard/enable_full_api.py` on EC2 to remove those
-static aliases and install the guarded loopback proxy after confirming the
-backend is running in full mode.
+The project's public aggregate snapshot mode is not used by the current frontend release. The existing FastAPI service and Nginx/API routing are managed by the project owner or deployment administrator. Do not run a separate Nginx activation script or manually change the live API route as part of this frontend branch.
 
-The static frontend GitHub workflow does not deploy or restart FastAPI and
-does not change server environment variables or Nginx. See the root
-Deployment Overview for the full activation and verification sequence.
+The application must remain connected only to the approved synthetic project dataset. The optional `STHUBERT_EMPTY_PREVIEW` safeguard is separate from the former public aggregate snapshot mode; do not change its deployed setting without direction from the project owner or server administrator.
 
-**Public API access:** The current role selector is not authentication, and
-the backend does not enforce user roles. Full API mode makes the configured
-synthetic dataset publicly reachable and exposes the existing write
-endpoints. Keep the connected source synthetic until server-side
-authentication, authorization, and audit logging are implemented and
-reviewed.
+**Public API access:** The role picker is client-side navigation, not authentication. The backend routes in this repository do not enforce per-user identity or role permissions. Keep the public dataset synthetic until server-side authentication, authorization, and audit controls are implemented and reviewed.
