@@ -307,7 +307,7 @@ export default function App() {
 
         <div className="brand">
           <div className="brand-icon">
-            <img src="/logo-mark.svg" alt="" />
+            <img src="/logo-option-a-mark.jpg" alt="" />
           </div>
 
           <div className="brand-wordmark">
