@@ -24,7 +24,7 @@ const DEFAULT_FILTERS = {
   sortBy: "patient_id",
   sortOrder: "asc",
   gender: "",
-  status: "active",
+  status: "all",
 };
 
 const EMPTY_PATIENT = {
