@@ -85,11 +85,6 @@ export const demoInventoryMovements = [
   { date:"2026-12-04", sku:"EQP-001", item:"Portable patient monitor", movement:"Received", quantity:1, location:"Cardiology · C3" },
 ];
 
-export const demoLeaveRequests = [
-  { id:"LEAVE-001", type:"Vacation leave", dates:"December 18–19, 2026", days:2, status:"Pending manager review" },
-  { id:"LEAVE-002", type:"Personal leave", dates:"November 12, 2026", days:1, status:"Approved" },
-];
-
 export const demoVendors = [
   { id:"VND-001", name:"Northstar Medical Supply", category:"Clinical supplies", contact:"M. Ellis", status:"Approved", lastDelivery:"2026-12-05" },
   { id:"VND-002", name:"Harbor Clinical Goods", category:"PPE & safety", contact:"J. Quinn", status:"Approved", lastDelivery:"2026-12-04" },
