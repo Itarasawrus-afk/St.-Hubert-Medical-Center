@@ -307,12 +307,12 @@ export default function App() {
 
         <div className="brand">
           <div className="brand-icon">
-            <Building2 size={21} />
+            <img src="/logo-mark.svg" alt="" />
           </div>
 
-          <div>
-            <strong>ST. HUBERT</strong>
-            <span>MEDICAL CENTER</span>
+          <div className="brand-wordmark">
+            <strong>St. Hubert</strong>
+            <span>Medical Center</span>
           </div>
         </div>
 
