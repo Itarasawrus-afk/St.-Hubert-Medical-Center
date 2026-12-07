@@ -292,7 +292,7 @@ export default function ClinicalRisk() {
             </label>
 
             <label className="filter-field">
-              <span>Admission Month</span>
+              <span>Month of Admission</span>
               <select
                 name="ADMISSION_MONTH"
                 value={features.ADMISSION_MONTH}
@@ -314,16 +314,20 @@ export default function ClinicalRisk() {
             </label>
 
             <label className="filter-field">
-              <span>Admission Weekday (0–6)</span>
-              <input
-                type="number"
+              <span>Day of Admission</span>
+              <select
                 name="ADMISSION_WEEKDAY"
-                min="0"
-                max="6"
-                step="1"
                 value={features.ADMISSION_WEEKDAY}
                 onChange={updateFeature}
-              />
+              >
+                <option value="6">Sunday</option>
+                <option value="0">Monday</option>
+                <option value="1">Tuesday</option>
+                <option value="2">Wednesday</option>
+                <option value="3">Thursday</option>
+                <option value="4">Friday</option>
+                <option value="5">Saturday</option>
+              </select>
             </label>
 
             <label className="filter-field">
