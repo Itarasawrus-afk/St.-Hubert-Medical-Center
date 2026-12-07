@@ -546,7 +546,7 @@ export default function App() {
               <Route path="/pager" element={canAccess("/pager") ? <PagerHub role={role} /> : <Navigate to="/" replace />} />
               <Route path="/workforce" element={canAccess("/workforce") ? <Workforce role={role} publicAggregate={publicAggregate} /> : <Navigate to="/" replace />} />
               <Route path="/inventory" element={canAccess("/inventory") ? <Inventory /> : <Navigate to="/" replace />} />
-              <Route path="/hr" element={canAccess("/hr") ? <HrPayroll /> : <Navigate to="/" replace />} />
+              <Route path="/hr" element={canAccess("/hr") ? <HrPayroll role={role} /> : <Navigate to="/" replace />} />
 
               {/* PROJECT INFORMATION */}
 
