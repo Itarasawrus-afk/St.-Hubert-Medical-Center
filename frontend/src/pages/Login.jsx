@@ -16,7 +16,13 @@ export default function Login({ onDemoAccess, publicAggregate }) {
         <div className="login-showcase-glow" aria-hidden="true" />
 
         <div className="login-brand">
-          <img src="/logo-option-a-lockup-light.svg" alt="St. Hubert Medical Center" />
+          <img src="/logo-option-a-mark.jpg" alt="" />
+          <div className="login-brand-wordmark">
+            <strong>St. Hubert</strong>
+            <span>MEDICAL CENTER</span>
+            <span className="login-brand-divider" aria-hidden="true" />
+            <em>BI PORTAL</em>
+          </div>
         </div>
 
         <div className="login-showcase-copy">
@@ -106,7 +112,7 @@ export default function Login({ onDemoAccess, publicAggregate }) {
       <section className="login-panel">
         <div className="login-panel-top">
           <span className="login-mobile-brand">
-            <img src="/logo-mark.svg" alt="" />
+            <img src="/logo-option-a-mark.jpg" alt="" />
             <span className="login-mobile-brand-name">St. Hubert<br />Medical Center</span>
           </span>
           <span className="login-demo-label"><span /> Portal Access</span>
