@@ -112,7 +112,6 @@ def health_check():
             "success": True,
             "api_status": "healthy",
             "database_status": "connected",
-            "publication_mode": "full_api",
             "read_only": False,
             "database": database
         }
