@@ -115,7 +115,7 @@ export function Schedules({ role = "Administrator" }) {
     reason: "",
   });
   const canReviewRequests = role === "Administrator" || role === "Management";
-  const canSubmitRequests = role === "Nursing Staff";
+  const canSubmitRequests = role === "Hospital Staff";
   const pendingRequests = requests.filter((request) => request.status === "Pending");
   const completedRequests = requests.filter((request) => request.status !== "Pending");
   const rows = shifts.filter((row) =>
@@ -145,7 +145,7 @@ export function Schedules({ role = "Administrator" }) {
       shift: requesterShift.shift,
       status: "Pending",
     }, ...current]);
-    setRequestMessage("Shift-swap request submitted and is awaiting administrative review.");
+    setRequestMessage("Shift-swap request submitted and is awaiting Management or Administrator review.");
     setSwapOpen(false);
     setSwapForm((current) => ({ ...current, date: "", reason: "" }));
   }
@@ -224,7 +224,7 @@ export function Schedules({ role = "Administrator" }) {
         ) : <EmptySearch />}
       </Panel>
 
-      <Panel title="Shift Swap Requests" subtitle="Only Nursing Staff can submit requests. Administrator and Management can approve or reject pending requests.">
+      <Panel title="Shift Swap Requests" subtitle="Hospital Staff can submit requests for nursing employees. Administrator and Management can approve or reject pending requests.">
         {canSubmitRequests && (
           <div className="ops-panel-action-row">
             <button className="primary-button" type="button" onClick={() => setSwapOpen((open) => !open)}>
