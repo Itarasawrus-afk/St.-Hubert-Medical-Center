@@ -323,7 +323,7 @@ def patient_directory(
     search: str = Query(default="", max_length=100),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
-    status: str = Query(default="active"),
+    status: str = Query(default="all"),
     gender: str = Query(default=""),
     sort_by: str = Query(default="patient_id"),
     sort_order: str = Query(default="asc")
