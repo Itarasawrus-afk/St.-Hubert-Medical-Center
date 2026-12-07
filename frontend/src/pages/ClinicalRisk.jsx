@@ -291,7 +291,6 @@ export default function ClinicalRisk() {
             <label className="filter-field">
               <span>Visit Type</span>
               <select name="VISIT_TYPE" value={features.VISIT_TYPE} onChange={updateFeature}>
-                <option value="">Missing</option>
                 <option value="Diagnosis">Diagnosis</option>
                 <option value="Treatment">Treatment</option>
               </select>
