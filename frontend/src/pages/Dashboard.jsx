@@ -117,7 +117,7 @@ export default function Dashboard({ publicAggregate = false }) {
 
       <div className="page-title-row">
         <div>
-          <p className="eyebrow">OVERVIEW</p>
+          <p className="eyebrow">Overview</p>
 
           <h1>Executive Dashboard</h1>
 
