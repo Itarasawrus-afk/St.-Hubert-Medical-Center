@@ -175,7 +175,7 @@ export default function Login({ onDemoAccess, publicAggregate }) {
 
         <footer className="login-panel-footer">
           <span>© {new Date().getFullYear()} St. Hubert Medical Center</span>
-          <span>Academic BI Project</span>
+          <span>Business Intelligence Portal</span>
         </footer>
       </section>
     </main>
