@@ -16,7 +16,6 @@ export default function Login({ onDemoAccess, publicAggregate }) {
         <div className="login-showcase-glow" aria-hidden="true" />
 
         <div className="login-brand">
-          <img src="/logo-option-a-mark.jpg" alt="" />
           <div className="login-brand-wordmark">
             <strong>St. Hubert</strong>
             <span>MEDICAL CENTER</span>
