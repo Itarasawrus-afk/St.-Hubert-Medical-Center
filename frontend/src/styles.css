@@ -4247,3 +4247,41 @@ table {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Clinical Risk: prevent iOS Safari time input intrinsic width overflow. */
+.prediction-form,
+.prediction-input-grid {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.prediction-input-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.prediction-input-grid > .filter-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.prediction-input-grid > .filter-field input[type="time"] {
+  box-sizing: border-box;
+  display: block;
+  inline-size: 100%;
+  width: 100%;
+  min-inline-size: 0;
+  min-width: 0;
+  max-inline-size: 100%;
+  max-width: 100%;
+  flex: 0 1 100%;
+  padding: 9px 8px;
+}
+
+@media (max-width: 700px) {
+  .prediction-input-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
