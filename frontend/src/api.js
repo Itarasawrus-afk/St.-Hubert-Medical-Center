@@ -10,14 +10,15 @@ export async function checkApiReadiness(signal) {
   }
 
   const status = await response.json();
-  const fullApiAvailable =
-    status.publication_mode === "full_api" &&
+  // Use the deployed API's database/read-only health contract.
+  // Do not require a deployment-specific publication_mode field.
+  const databaseAvailable =
     status.database_status === "connected" &&
     status.read_only !== true;
 
   return {
-    ready: fullApiAvailable,
-    readOnly: !fullApiAvailable,
+    ready: databaseAvailable,
+    readOnly: !databaseAvailable,
     publicAggregate: false,
   };
 }
