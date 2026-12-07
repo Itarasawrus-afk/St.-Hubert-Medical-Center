@@ -866,79 +866,237 @@ export function PagerHub({ role = "Hospital Staff" }) {
 }
 
 
-export function HrPayroll() {
+const HR_DEMO_EMPLOYEES = [
+  { id: "STF-009", name: "Ari Bennett", position: "Registered Nurse", department: "Cardiology", baseSalary: 38500, benefits: "HMO enrolled" },
+  { id: "STF-010", name: "Sam Rivera", position: "Charge Nurse", department: "Internal Medicine", baseSalary: 42500, benefits: "HMO enrolled" },
+  { id: "STF-004", name: "Nia Santos", position: "Pediatrician", department: "Pediatrics", baseSalary: 78500, benefits: "HMO + life coverage" },
+  { id: "STF-006", name: "Rina Patel", position: "Clinical Pharmacist", department: "Pharmacy", baseSalary: 46200, benefits: "HMO enrolled" },
+  { id: "STF-007", name: "Luca Reyes", position: "Radiologist", department: "Radiology", baseSalary: 81500, benefits: "HMO + life coverage" },
+  { id: "STF-008", name: "Tessa Morgan", position: "Laboratory Director", department: "Laboratory", baseSalary: 69500, benefits: "HMO + life coverage" },
+  { id: "STF-011", name: "Morgan Ellis", position: "Operations Manager", department: "Administration", baseSalary: 72500, benefits: "HMO + life coverage" },
+  { id: "STF-001", name: "Elena Park", position: "Attending Physician", department: "Cardiology", baseSalary: 82500, benefits: "HMO + life coverage" },
+  { id: "STF-003", name: "Maya Chen", position: "Consultant Surgeon", department: "Surgery", baseSalary: 89500, benefits: "HMO + life coverage" },
+];
+
+const INITIAL_HR_LEAVE_REQUESTS = [
+  { id: "LV-2026-001", employeeId: "STF-009", employeeName: "Ari Bennett", position: "Registered Nurse", department: "Cardiology", type: "Vacation leave", startDate: "2026-12-10", endDate: "2026-12-12", days: 3, reason: "Personal plans", submittedAt: "2026-12-05", status: "Pending", reviewedBy: "", reviewedAt: "", remarks: "" },
+  { id: "LV-2026-002", employeeId: "STF-010", employeeName: "Sam Rivera", position: "Charge Nurse", department: "Internal Medicine", type: "Sick leave", startDate: "2026-12-08", endDate: "2026-12-08", days: 1, reason: "Health-related absence", submittedAt: "2026-12-07", status: "Approved", reviewedBy: "Administrator", reviewedAt: "2026-12-07", remarks: "Approved for the requested date" },
+  { id: "LV-2026-003", employeeId: "STF-004", employeeName: "Nia Santos", position: "Pediatrician", department: "Pediatrics", type: "Personal leave", startDate: "2026-12-15", endDate: "2026-12-16", days: 2, reason: "Personal matter", submittedAt: "2026-12-04", status: "Rejected", reviewedBy: "Administrator", reviewedAt: "2026-12-06", remarks: "Insufficient coverage for the requested dates" },
+  { id: "LV-2026-004", employeeId: "STF-006", employeeName: "Rina Patel", position: "Clinical Pharmacist", department: "Pharmacy", type: "Vacation leave", startDate: "2026-12-20", endDate: "2026-12-22", days: 3, reason: "Family trip", submittedAt: "2026-12-06", status: "Pending", reviewedBy: "", reviewedAt: "", remarks: "" },
+  { id: "LV-2026-005", employeeId: "STF-007", employeeName: "Luca Reyes", position: "Radiologist", department: "Radiology", type: "Sick leave", startDate: "2026-12-06", endDate: "2026-12-07", days: 2, reason: "Health-related absence", submittedAt: "2026-12-06", status: "Approved", reviewedBy: "Administrator", reviewedAt: "2026-12-06", remarks: "Recorded as approved" },
+  { id: "LV-2026-006", employeeId: "STF-008", employeeName: "Tessa Morgan", position: "Laboratory Director", department: "Laboratory", type: "Vacation leave", startDate: "2026-12-18", endDate: "2026-12-19", days: 2, reason: "Personal plans", submittedAt: "2026-12-07", status: "Pending", reviewedBy: "", reviewedAt: "", remarks: "" },
+];
+
+export function HrPayroll({ role = "Hospital Staff" }) {
   const today = new Date();
-  const toDateString = (date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+  const toDateString = (date) => date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
   const minDate = toDateString(today);
   const targetMonth = new Date(today.getFullYear(), today.getMonth() + 6, 1);
   const targetMonthLastDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
-  const maxDateObject = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(today.getDate(), targetMonthLastDay));
-  const maxDate = toDateString(maxDateObject);
-  const [requests, setRequests] = useSessionState("st-hubert-hr-leave-requests-v2", []);
+  const maxDate = toDateString(new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(today.getDate(), targetMonthLastDay)));
+  const isAdmin = role === "Administrator";
+  const defaultEmployeeId = role === "Management" ? "STF-011" : "STF-009";
+  const [employeeId, setEmployeeId] = useState(defaultEmployeeId);
+  const employee = HR_DEMO_EMPLOYEES.find((item) => item.id === employeeId) || HR_DEMO_EMPLOYEES[0];
+  const [requests, setRequests] = useSessionState("st-hubert-hr-leave-requests-v3", INITIAL_HR_LEAVE_REQUESTS);
   const [leaveType, setLeaveType] = useState("Vacation leave");
-  const [leaveDate, setLeaveDate] = useState("");
-  const [leaveDays, setLeaveDays] = useState("1");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
+  const [remarks, setRemarks] = useState({});
+  const [requestFilter, setRequestFilter] = useState("All");
+
+  const pendingCount = requests.filter((item) => item.status === "Pending").length;
+  const approvedCount = requests.filter((item) => item.status === "Approved").length;
+  const rejectedCount = requests.filter((item) => item.status === "Rejected").length;
+  const myRequests = requests.filter((item) => item.employeeId === employee.id);
+  const visibleRequests = isAdmin ? requests : myRequests;
+  const filteredRequests = visibleRequests.filter((item) => requestFilter === "All" || item.status === requestFilter);
+  const usedDays = (type) => myRequests.filter((item) => item.status === "Approved" && item.type === type).reduce((sum, item) => sum + Number(item.days || 0), 0);
+  const balances = {
+    vacation: Math.max(0, 12 - usedDays("Vacation leave")),
+    sick: Math.max(0, 10 - usedDays("Sick leave")),
+    personal: Math.max(0, 3 - usedDays("Personal leave")),
+  };
+  const currency = (value) => "₱" + Number(value || 0).toLocaleString("en-PH", { maximumFractionDigits: 0 });
 
   function submit(event) {
     event.preventDefault();
-    if (!leaveDate || leaveDate < minDate || leaveDate > maxDate) {
-      setMessage("Choose a requested date from today through the next six months.");
+    if (!startDate || !endDate || startDate < minDate || startDate > maxDate || endDate < startDate || endDate > maxDate) {
+      setMessage("Choose a valid leave period from today through the next six months.");
       return;
     }
-    setRequests((current) => [{
-      id: `LEAVE-${Date.now()}`,
+    const days = Math.round((new Date(endDate + "T00:00:00") - new Date(startDate + "T00:00:00")) / 86400000) + 1;
+    const nextNumber = requests.reduce((highest, item) => Math.max(highest, Number(item.id.split("-").at(-1)) || 0), 0) + 1;
+    const request = {
+      id: "LV-" + today.getFullYear() + "-" + String(nextNumber).padStart(3, "0"),
+      employeeId: employee.id,
+      employeeName: employee.name,
+      position: employee.position,
+      department: employee.department,
       type: leaveType,
-      dates: leaveDate,
-      days: Number(leaveDays),
-      status: "Pending manager review",
-    }, ...current]);
-    setMessage("Leave request saved in this browser session. It has not been submitted to an HR system.");
-    setLeaveDate("");
-    setLeaveDays("1");
+      startDate,
+      endDate,
+      days,
+      reason: reason.trim() || "No reason provided",
+      submittedAt: minDate,
+      status: "Pending",
+      reviewedBy: "",
+      reviewedAt: "",
+      remarks: "",
+    };
+    setRequests((current) => [request, ...current]);
+    setMessage("Request " + request.id + " submitted with Pending status.");
+    setStartDate("");
+    setEndDate("");
+    setReason("");
+  }
+
+  function updateStatus(id, status) {
+    if (!isAdmin) return;
+    setRequests((current) => current.map((item) => item.id === id && item.status === "Pending"
+      ? { ...item, status, reviewedBy: "Administrator", reviewedAt: minDate, remarks: (remarks[id] || "").trim() }
+      : item
+    ));
+    setMessage(id + " " + status.toLowerCase() + ".");
   }
 
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="Human Capital · Employee Services" title="HR & Payroll Self-Service" subtitle="Review employee leave balances, payroll information, and time-off request status." />
-      <div className="metric-grid four">
-        <MetricCard label="Vacation Balance" value="Not Available" detail="HR data service is not connected" />
-        <MetricCard label="Sick Leave Balance" value="Not Available" detail="HR data service is not connected" />
-        <MetricCard label="Next Pay Period" value="Not Available" detail="Payroll data service is not connected" />
-        <MetricCard label="Benefits Enrollment" value="Not Available" detail="Benefits data service is not connected" />
+      <PageIntro
+        eyebrow="Human Capital · Employee Services"
+        title="HR & Payroll Self-Service"
+        subtitle="Submit leave requests, review request decisions, and view synthetic payroll and benefits information."
+      />
+      <div className="ops-reference-callout">
+        <ShieldCheck size={18} />
+        <span>Demonstration data only. Employee profiles, leave balances, payroll figures, and requests are fictional and are not connected to an HR or payroll system.</span>
       </div>
-      <div className="ops-two-column">
-        <Panel title="Submit Time-Off Request" subtitle="Choose a leave type, date, and duration.">
-          <form className="ops-form-stack" onSubmit={submit}>
-            <label>Leave Type<select value={leaveType} onChange={(event) => setLeaveType(event.target.value)}><option>Vacation leave</option><option>Sick leave</option><option>Personal leave</option></select></label>
-            <label>Requested Date
-              <input type="date" required min={minDate} max={maxDate} value={leaveDate} onChange={(event) => setLeaveDate(event.target.value)}/>
-              <small className="ops-field-help">Requests may be submitted up to six months ahead.</small>
-            </label>
-            <label>Number of Days<input type="number" min="0.5" max="10" step="0.5" value={leaveDays} onChange={(event) => setLeaveDays(event.target.value)}/></label>
-            <button className="primary-button" type="submit">Submit Request</button>
-          </form>
-          {message && <p className="ops-inline-success" role="status">{message}</p>}
+
+      {!isAdmin && (
+        <Panel title="Demonstration Employee Profile" subtitle="Select a fictional employee to preview the employee self-service experience. This selector is not an authenticated identity check.">
+          <label className="ops-field">
+            Employee Profile
+            <select value={employeeId} onChange={(event) => { setEmployeeId(event.target.value); setMessage(""); }}>
+              {HR_DEMO_EMPLOYEES.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.position} · {item.department}</option>)}
+            </select>
+          </label>
         </Panel>
-        <Panel title="Payroll & Benefits" subtitle="Payroll and enrollment information requires an HR service connection.">
+      )}
+
+      {isAdmin ? (
+        <div className="metric-grid four">
+          <MetricCard label="Pending Requests" value={pendingCount} detail="Awaiting administrator review" />
+          <MetricCard label="Approved Requests" value={approvedCount} detail="Administrator-approved requests" />
+          <MetricCard label="Rejected Requests" value={rejectedCount} detail="Administrator-declined requests" />
+          <MetricCard label="Employees in Demo" value={HR_DEMO_EMPLOYEES.length} detail="Fictional employee profiles" />
+        </div>
+      ) : (
+        <div className="metric-grid four">
+          <MetricCard label="Vacation Balance" value={balances.vacation + " days"} detail="Synthetic annual allocation: 12 days" />
+          <MetricCard label="Sick Leave Balance" value={balances.sick + " days"} detail="Synthetic annual allocation: 10 days" />
+          <MetricCard label="Personal Leave Balance" value={balances.personal + " days"} detail="Synthetic annual allocation: 3 days" />
+          <MetricCard label="Pending Requests" value={myRequests.filter((item) => item.status === "Pending").length} detail="Awaiting administrator review" />
+        </div>
+      )}
+
+      <div className="ops-two-column">
+        {!isAdmin && (
+          <Panel title="Submit Time-Off Request" subtitle="Requests are sent to the administrator for review.">
+            <form className="ops-form-stack" onSubmit={submit}>
+              <label>Leave Type
+                <select value={leaveType} onChange={(event) => setLeaveType(event.target.value)}>
+                  <option>Vacation leave</option>
+                  <option>Sick leave</option>
+                  <option>Personal leave</option>
+                  <option>Emergency leave</option>
+                </select>
+              </label>
+              <label>Start Date
+                <input type="date" required min={minDate} max={maxDate} value={startDate} onChange={(event) => { setStartDate(event.target.value); if (endDate && endDate < event.target.value) setEndDate(""); }} />
+              </label>
+              <label>End Date
+                <input type="date" required min={startDate || minDate} max={maxDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+              </label>
+              <label>Reason (Optional)
+                <textarea rows="2" maxLength="240" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Brief reason; do not include confidential medical details." />
+              </label>
+              <small className="ops-field-help">Duration is calculated in calendar days for this demonstration. Actual HR policy may count working days differently.</small>
+              <button className="primary-button" type="submit">Submit Leave Request</button>
+            </form>
+            {message && <p className="ops-inline-success" role="status">{message}</p>}
+          </Panel>
+        )}
+        <Panel title="Payroll & Benefits · Synthetic Demo" subtitle={isAdmin ? "Illustrative payroll configuration; no actual payroll transactions are connected." : "Fictional payroll profile for " + employee.name + "."}>
           <div className="ops-summary-list">
-            <div><span>Pay Schedule</span><strong>Not Connected</strong></div>
-            <div><span>Next Pay Date</span><strong>Not Connected</strong></div>
-            <div><span>Benefits Enrollment</span><StatusTag tone="neutral">Not Connected</StatusTag></div>
-            <div><span>Medical Plan</span><strong>Not Connected</strong></div>
-            <div><span>Retirement Plan</span><strong>Not Connected</strong></div>
+            <div><span>Pay Schedule</span><strong>Semi-monthly</strong></div>
+            <div><span>Next Pay Date</span><strong>December 15, 2026</strong></div>
+            {!isAdmin && <div><span>Illustrative Monthly Gross Pay</span><strong>{currency(employee.baseSalary)}</strong></div>}
+            <div><span>Benefits Enrollment</span><StatusTag tone="success">{isAdmin ? "Demo profiles only" : employee.benefits}</StatusTag></div>
+            <div><span>Payroll Status</span><StatusTag tone="neutral">Not connected to payroll</StatusTag></div>
           </div>
         </Panel>
       </div>
-      <Panel title="Leave Request History" subtitle="Review leave requests entered during this session.">
-        {requests.length ? (
-          <div className="table-scroll"><table><thead><tr><th>Request</th><th>Leave Type</th><th>Dates</th><th>Days</th><th>Status</th></tr></thead><tbody>{requests.map((item) => <tr key={item.id}><td>{item.id}</td><td>{item.type}</td><td>{item.dates}</td><td>{item.days}</td><td><StatusTag tone={item.status === "Approved" ? "success" : "warning"}>{item.status}</StatusTag></td></tr>)}</tbody></table></div>
-        ) : <EmptySearch label="No leave requests have been submitted during this session." />}
+
+      <Panel
+        title={isAdmin ? "All Employee Leave Requests" : "My Leave Request History"}
+        subtitle={isAdmin ? "Review requests submitted by fictional employees across all departments. Only Administrator can change request status." : "Track the status of requests submitted under the selected demonstration employee profile."}
+      >
+        <div className="ops-filter-row">
+          <label>Status
+            <select value={requestFilter} onChange={(event) => setRequestFilter(event.target.value)}>
+              <option>All</option><option>Pending</option><option>Approved</option><option>Rejected</option>
+            </select>
+          </label>
+          <span className="ops-result-count">{filteredRequests.length} request{filteredRequests.length === 1 ? "" : "s"}</span>
+        </div>
+        {filteredRequests.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Request</th>
+                  {isAdmin && <th>Employee</th>}
+                  <th>Leave Type</th><th>Dates</th><th>Days</th><th>Status</th>
+                  {isAdmin && <th>Administrator Review</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRequests.map((item) => (
+                  <tr key={item.id}>
+                    <td><strong>{item.id}</strong><small className="ops-table-subtext">Submitted {item.submittedAt}</small></td>
+                    {isAdmin && <td><strong>{item.employeeName}</strong><small className="ops-table-subtext">{item.position} · {item.department}</small></td>}
+                    <td>{item.type}<small className="ops-table-subtext">{item.reason}</small></td>
+                    <td>{item.startDate}{item.endDate !== item.startDate ? " – " + item.endDate : ""}</td>
+                    <td>{item.days}</td>
+                    <td><StatusTag tone={item.status === "Approved" ? "success" : item.status === "Rejected" ? "danger" : "warning"}>{item.status}</StatusTag></td>
+                    {isAdmin && (
+                      <td>
+                        {item.status === "Pending" ? (
+                          <div className="ops-form-stack">
+                            <input aria-label={"Administrator remarks for " + item.id} value={remarks[item.id] || ""} onChange={(event) => setRemarks((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Optional remarks" maxLength="240" />
+                            <div className="ops-form-actions">
+                              <button className="primary-button" type="button" onClick={() => updateStatus(item.id, "Approved")}>Approve</button>
+                              <button className="secondary-button" type="button" onClick={() => updateStatus(item.id, "Rejected")}>Reject</button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div><small>{item.reviewedBy} · {item.reviewedAt}</small><small className="ops-table-subtext">{item.remarks || "No remarks recorded"}</small></div>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <EmptySearch label={isAdmin ? "No leave requests match this status." : "No leave requests found for this employee profile."} />}
+        {message && isAdmin && <p className="ops-inline-success" role="status">{message}</p>}
       </Panel>
     </div>
   );
 }
-
 
 export function Workforce({ role = "Administrator", publicAggregate = false }) {
   const [summary, setSummary] = useState(null);
