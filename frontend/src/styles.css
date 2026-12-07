@@ -4154,3 +4154,21 @@ table {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Patient Flow: keep native date controls within the mobile filter grid. */
+@media (max-width: 700px) {
+  .filter-grid > .form-group:nth-child(1),
+  .filter-grid > .form-group:nth-child(2) {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .filter-grid .form-group input[type="date"] {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
