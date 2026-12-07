@@ -349,7 +349,7 @@ export const api = {
       page,
       page_size: pageSize,
       search,
-      status: filters.status || "active",
+      status: filters.status || "all",
       gender: filters.gender || "",
       sort_by: filters.sortBy || "patient_id",
       sort_order: filters.sortOrder || "asc",
