@@ -31,9 +31,9 @@ Copy `.env.example` to a local `.env` file and supply the authorized database co
 | `STHUBERT_EMPTY_PREVIEW` | `0` | Set to `1` only for the intentionally empty read-only preview |
 | `STHUBERT_DB_CONFIG` | optional private JSON path | EC2 runtime JSON containing the MySQL connection values and TLS configuration source |
 
-The actual `.env` file is local configuration and must not be committed. Use a dedicated database account and a secrets mechanism in hosted environments. Confirm the schema and required views are present before testing BI endpoints. The public project build uses full API mode and is intended to connect only to the approved synthetic database. Never configure it against a live hospital database or real patient information.
+The actual `.env` file is local configuration and must not be committed. Use a dedicated database account and a secrets mechanism in hosted environments. Confirm the schema and required views are present before testing BI endpoints. The public project deployment uses the existing API and is intended to connect only to the approved synthetic database. Never configure it against a live hospital database or real patient information.
 
-For the full API, set `STHUBERT_EMPTY_PREVIEW=0`. The value `1` activates the restricted empty-preview middleware, which pauses when it detects records and blocks writes and research model routes.
+For a populated project database, `STHUBERT_EMPTY_PREVIEW` must not be set to `1`. The value `1` activates the restricted empty-preview middleware, which pauses when it detects records and blocks writes and research model routes.
 
 ## Run the API
 
