@@ -23,7 +23,6 @@ import {
   demoInventory,
   demoInventoryMovements,
   demoVendors,
-  demoLeaveRequests,
   demoShifts,
   demoStaff,
 } from "../demoOperations";
@@ -149,7 +148,7 @@ export function Schedules({ role = "Administrator" }) {
   return (
     <div className="page-stack ops-page">
       <PageIntro
-        eyebrow="HUMAN CAPITAL · STAFFING"
+        eyebrow="Human Capital · Staffing"
         title="Physician & Shift Schedules"
         subtitle="Review department coverage, shift assignments, and shift-swap requests."
       />
@@ -338,7 +337,7 @@ export function BedManagement() {
   return (
     <div className="page-stack ops-page">
       <PageIntro
-        eyebrow="OPERATIONS · CAPACITY"
+        eyebrow="Operations · Capacity"
         title="Bed Management"
         subtitle="Maintain room assignments and monitor current bed-status distribution."
         action={<button className="primary-button" type="button" onClick={() => { setEditingId(null); setForm({ unit: demoBeds[0]?.unit || "", room: "", bed: "A", patient: "", status: "Ready", note: "" }); setFormOpen((open) => !open); }}>{formOpen ? "Close Form" : "Add Bed"}</button>}
@@ -511,7 +510,7 @@ export function DocumentsPolicies() {
         <div className="ops-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setUploadOpen(false); setSelectedFile(null); } }}>
           <section className="ops-modal" role="dialog" aria-modal="true" aria-labelledby="document-upload-title">
             <div className="ops-modal-heading">
-              <div><p className="eyebrow">DOCUMENT REGISTER</p><h2 id="document-upload-title">Document Details</h2></div>
+              <div><p className="eyebrow">Document Register</p><h2 id="document-upload-title">Document Details</h2></div>
               <button type="button" className="quiet-button" onClick={() => { setUploadOpen(false); setSelectedFile(null); }}>Close</button>
             </div>
             <div className="ops-selected-file">
@@ -609,19 +608,19 @@ export function Formulary() {
   );
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="CLINICAL REFERENCE" title="Drug & Treatment Formulary" subtitle="Browse medication classifications, formulary status, and Pharmacy & Therapeutics review references." />
+      <PageIntro eyebrow="Clinical Reference" title="Drug & Treatment Formulary" subtitle="Browse medication classifications, formulary status, and Pharmacy & Therapeutics review references." />
       <div className="ops-reference-callout"><BookOpen size={18}/><span>This catalog is a reference only and is not prescribing guidance. Verify medication decisions against approved clinical resources.</span></div>
       <div className="metric-grid three">
         <MetricCard label="Formulary Entries" value={demoFormulary.length} detail="Catalog entries" />
         <MetricCard label="Approved" value={demoFormulary.filter((x) => x.status === "Approved").length} detail="Current register status" />
         <MetricCard label="Under Review / Restricted" value={demoFormulary.filter((x) => x.status !== "Approved").length} detail="Requires committee review" />
       </div>
-      <Panel title="Medication Directory" subtitle="Search by medication, class, or protocol reference">
+      <Panel title="Medication Directory" subtitle="Search by medication, formulary code, class, or protocol reference.">
         <div className="ops-filter-row">
           <label className="ops-search-field"><Search size={15}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search formulary..." /></label>
-          <label>Formulary Status<select value={status} onChange={(event) => setStatus(event.target.value)}><option>All statuses</option><option>Approved</option><option>Under review</option><option>Restricted</option></select></label>
+          <label>Formulary Status<select value={status} onChange={(event) => setStatus(event.target.value)}><option>All Statuses</option><option>Approved</option><option>Under Review</option><option>Restricted</option></select></label>
         </div>
-        {rows.length ? <div className="table-scroll"><table><thead><tr><th>Medication</th><th>Strength & Form</th><th>Class</th><th>Protocol Reference</th><th>Status</th><th>Last Review</th></tr></thead><tbody>{rows.map((item) => <tr key={item.code}><td><div className="ops-inventory-name"><strong>{item.name}</strong><small>{item.code}</small></div></td><td>{item.strength} · {item.form}</td><td>{item.category}</td><td><span className="ops-code">{item.protocol}</span></td><td><StatusTag tone={item.status === "Approved" ? "success" : item.status === "Restricted" ? "danger" : "warning"}>{item.status}</StatusTag></td><td>{item.review}</td></tr>)}</tbody></table></div> : <EmptySearch />}
+        {rows.length ? <div className="table-scroll"><table><thead><tr><th>Medication</th><th>Formulary Code</th><th>Strength & Form</th><th>Class</th><th>Protocol Reference</th><th>Status</th><th>Last Review</th></tr></thead><tbody>{rows.map((item) => <tr key={item.code}><td><strong>{item.name}</strong></td><td><span className="ops-code">{item.code}</span></td><td>{item.strength} · {item.form}</td><td>{item.category}</td><td><span className="ops-code">{item.protocol}</span></td><td><StatusTag tone={item.status === "Approved" ? "success" : item.status === "Restricted" ? "danger" : "warning"}>{item.status}</StatusTag></td><td>{item.review}</td></tr>)}</tbody></table></div> : <EmptySearch />}
       </Panel>
     </div>
   );
@@ -670,7 +669,7 @@ export function PatientIntake() {
 
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="PATIENT SERVICES · REGISTRATION" title="Patient Intake" subtitle="Capture the initial demographic and triage details for an intake review." />
+      <PageIntro eyebrow="Patient Services · Registration" title="Patient Intake" subtitle="Capture the initial demographic and triage details for an intake review." />
       <div className="ops-two-column ops-intake-layout">
         <Panel title="Registration Details" subtitle="Complete the required fields.">
           <form className="ops-form-grid" onSubmit={submit}>
@@ -785,7 +784,7 @@ export function HrPayroll() {
   const targetMonthLastDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
   const maxDateObject = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(today.getDate(), targetMonthLastDay));
   const maxDate = toDateString(maxDateObject);
-  const [requests, setRequests] = useSessionState("st-hubert-hr-leave-requests", demoLeaveRequests);
+  const [requests, setRequests] = useSessionState("st-hubert-hr-leave-requests-v2", []);
   const [leaveType, setLeaveType] = useState("Vacation leave");
   const [leaveDate, setLeaveDate] = useState("");
   const [leaveDays, setLeaveDays] = useState("1");
@@ -804,14 +803,14 @@ export function HrPayroll() {
       days: Number(leaveDays),
       status: "Pending manager review",
     }, ...current]);
-    setMessage("Leave request added to the current browser session. It has not been sent to an HR system.");
+    setMessage("Leave request saved in this browser session. It has not been submitted to an HR system.");
     setLeaveDate("");
     setLeaveDays("1");
   }
 
   return (
     <div className="page-stack ops-page">
-      <PageIntro eyebrow="HUMAN CAPITAL · EMPLOYEE SERVICES" title="HR & Payroll Self-Service" subtitle="Review employee leave balances, payroll information, and time-off request status." />
+      <PageIntro eyebrow="Human Capital · Employee Services" title="HR & Payroll Self-Service" subtitle="Review employee leave balances, payroll information, and time-off request status." />
       <div className="metric-grid four">
         <MetricCard label="Vacation Balance" value="Not Available" detail="HR data service is not connected" />
         <MetricCard label="Sick Leave Balance" value="Not Available" detail="HR data service is not connected" />
@@ -841,7 +840,7 @@ export function HrPayroll() {
           </div>
         </Panel>
       </div>
-      <Panel title="Leave Request History" subtitle="Requests prepared in the current browser session.">
+      <Panel title="Leave Request History" subtitle="Review leave requests entered during this session.">
         <div className="table-scroll"><table><thead><tr><th>Request</th><th>Leave Type</th><th>Dates</th><th>Days</th><th>Status</th></tr></thead><tbody>{requests.map((item) => <tr key={item.id}><td>{item.id}</td><td>{item.type}</td><td>{item.dates}</td><td>{item.days}</td><td><StatusTag tone={item.status === "Approved" ? "success" : "warning"}>{item.status}</StatusTag></td></tr>)}</tbody></table></div>
       </Panel>
     </div>
