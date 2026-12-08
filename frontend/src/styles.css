@@ -973,7 +973,10 @@ tbody tr:hover {
 
 .filter-field input,
 .filter-field select {
+  box-sizing: border-box;
+  display: block;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
   height: 42px;
   padding: 9px 12px;
@@ -2165,13 +2168,22 @@ tbody tr:hover {
   font-weight: 700;
 }
 
+.ops-form-grid > label,
+.ops-form-stack > label {
+  min-width: 0;
+}
+
 .ops-filter-row select,
 .ops-form-grid input,
 .ops-form-grid select,
 .ops-form-stack input,
 .ops-form-stack select,
 .ops-inline-form textarea {
+  box-sizing: border-box;
+  display: block;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 39px;
   padding: 8px 10px;
   border: 1px solid #dce8e1;
