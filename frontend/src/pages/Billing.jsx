@@ -8,6 +8,7 @@ import {
   RotateCcw,
   ChevronLeft,
   ChevronRight,
+  ShieldCheck,
 } from "lucide-react";
 import { api } from "../api";
 import Panel from "../components/Panel";
